@@ -98,50 +98,26 @@
       transition: background 0.2s ease, opacity 0.2s ease;
       cursor: help;
     }
-    .sync-dot.synced {
-      background: var(--ok);
-      opacity: 1;
-    }
+    .sync-dot.synced { background: var(--ok); opacity: 1; }
     .sync-dot.syncing {
       background: var(--warn-dot);
       opacity: 1;
       animation: syncPulse 1s infinite ease-in-out;
     }
-    .sync-dot.error {
-      background: var(--red);
-      opacity: 1;
-    }
+    .sync-dot.error { background: var(--red); opacity: 1; }
     @keyframes syncPulse {
       0%, 100% { opacity: 0.35; }
       50% { opacity: 1; }
     }
 
-    /* Auto-Update Bar & Toast */
-    .auto-bar {
-      margin-top: 12px;
-      padding: 10px 14px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-      font-size: 0.82rem;
-    }
-    .auto-left {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      flex-wrap: wrap;
-    }
+    /* Update Notice */
     .toggle-label {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
       cursor: pointer;
-      font-weight: 600;
+      font-weight: 500;
+      font-size: 0.84rem;
       user-select: none;
     }
     .toggle-label input[type="checkbox"] {
@@ -153,7 +129,7 @@
     }
     .pill {
       display: inline-block;
-      padding: 2px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
       font-size: 0.74rem;
       font-weight: 600;
@@ -176,10 +152,10 @@
     }
     .update-notice.show { display: flex; }
 
-    /* Top Settings Grid */
+    /* Top Settings Grid (Main View - compact 3 columns) */
     .settings-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 10px;
     }
     .field {
@@ -213,6 +189,134 @@
     input[type="number"] { text-align: right; font-variant-numeric: tabular-nums; }
     input[type="date"] { font-variant-numeric: tabular-nums; }
     .unit { font-size: 0.86rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
+
+    /* Settings Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(2px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-dialog {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 88vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.38);
+      overflow: hidden;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .modal-header h2 { font-size: 1.02rem; margin: 0; }
+    .modal-close {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--muted);
+      width: 28px;
+      height: 28px;
+      font-size: 1.1rem;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-close:hover { color: var(--text); background: var(--surface-2); }
+    .modal-body {
+      padding: 16px 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .settings-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .settings-section-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .options-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .options-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+      gap: 8px;
+    }
+    .color-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.8rem;
+    }
+    .color-item label {
+      color: var(--text);
+      font-weight: 500;
+      cursor: pointer;
+      flex: 1;
+      min-width: 0;
+    }
+    .color-item input[type="color"] {
+      width: 30px;
+      height: 24px;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
 
     /* KPI Cards */
     .kpi-grid {
@@ -266,14 +370,8 @@
       flex-direction: column;
       gap: 12px;
     }
-    .buffer-box.warn-box {
-      border-color: var(--amber);
-      background: var(--amber-bg);
-    }
-    .buffer-box.err-box {
-      border-color: var(--red);
-      background: var(--red-bg);
-    }
+    .buffer-box.warn-box { border-color: var(--amber); background: var(--amber-bg); }
+    .buffer-box.err-box { border-color: var(--red); background: var(--red-bg); }
     .buffer-top {
       display: flex;
       justify-content: space-between;
@@ -477,6 +575,9 @@
       font-size: 0.84rem;
       cursor: pointer;
       font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
     .btn-sm { padding: 4px 9px; font-size: 0.78rem; }
     .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -499,22 +600,23 @@
       align-items: center;
     }
 
-    /* Cashflow Table & Chart */
+    /* Cashflow Table & Chart (minimal kleiner) */
     .chart-box {
       width: 100%;
+      max-width: 880px;
+      margin: 0 auto 14px auto;
       overflow-x: auto;
-      margin-bottom: 14px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 12px;
+      padding: 9px 12px;
     }
     .chart-legend {
       display: flex;
       gap: 14px;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       color: var(--muted);
-      margin-bottom: 6px;
+      margin-bottom: 4px;
       flex-wrap: wrap;
     }
     .table-wrap { overflow-x: auto; }
@@ -561,6 +663,29 @@
       color: var(--muted);
     }
 
+    /* Footer Color Legend */
+    .footer-legend {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .footer-legend-title {
+      font-weight: 600;
+      color: var(--text);
+    }
+    .footer-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
     @media (max-width: 860px) {
       .list-head { display: none; }
       .item-row, .saving-row { grid-template-columns: 1fr 1fr; }
@@ -587,6 +712,13 @@
           <button class="btn" id="importBtn" title="Gesichertes Backup laden">Backup laden</button>
           <input type="file" id="importFile" accept=".json" style="display:none" />
           <button class="btn" id="resetBtn">Zurücksetzen</button>
+          <button class="btn btn-primary" id="openSettingsBtn" title="Dauerauftrag, Buchungs-Optionen & Farben anpassen">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span>Einstellungen</span>
+          </button>
         </div>
       </div>
 
@@ -606,54 +738,11 @@
           </div>
         </div>
         <div class="field">
-          <label for="transferDay">Dauerauftrag am (Tag)</label>
-          <div class="input-row">
-            <select id="transferDay"></select>
-          </div>
-        </div>
-        <div class="field">
           <label for="startMonth">Startmonat Vorschau</label>
           <div class="input-row">
             <select id="startMonth"></select>
             <input id="startYear" type="number" min="2024" max="2035" style="width:76px" />
           </div>
-        </div>
-        <div class="field">
-          <label for="transferMode">Höhe Dauerauftrag</label>
-          <div class="input-row">
-            <select id="transferMode">
-              <option value="round5">Auto (auf 5 € gerundet)</option>
-              <option value="exact">Exakter Durchschnitt</option>
-              <option value="custom">Eigener Betrag</option>
-            </select>
-          </div>
-          <div class="input-row" id="customTransferWrap" style="display:none; margin-top:4px;">
-            <input id="customTransfer" type="number" step="1" min="0" />
-            <span class="unit">€</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- MONATLICHE AUTO-AKTUALISIERUNG & OPTIONEN -->
-      <div class="auto-bar">
-        <div class="auto-left">
-          <label class="toggle-label" title="Verschiebt Termine an Wochenenden, NRW-Feiertagen sowie Heiligabend/Silvester automatisch auf den nächsten Bankarbeitstag">
-            <input type="checkbox" id="businessDaysToggle" />
-            Nur Bankarbeitstage (NRW)
-          </label>
-          <label class="toggle-label" title="Wenn du eine Zahlung vorab abhakst, wird der Betrag direkt von deinem Fixkosten-Kontostand abgezogen und am Fälligkeitstag nicht erneut berechnet">
-            <input type="checkbox" id="deductOnCheckToggle" />
-            Beim Abhaken vom Konto abziehen
-          </label>
-          <label class="toggle-label">
-            <input type="checkbox" id="autoUpdateToggle" />
-            Monatlich automatisch buchen
-          </label>
-          <span class="pill" id="lastBookedPill">Gebucht bis: Dez 2026</span>
-        </div>
-        <div class="toolbar">
-          <button class="btn btn-sm" id="bookNextBtn" title="Simuliert bzw. bucht den nächsten Monat sofort">Nächsten Monat jetzt buchen</button>
-          <button class="btn btn-sm" id="undoBookBtn" disabled title="Macht die letzte Buchung rückgängig">Rückgängig</button>
         </div>
       </div>
 
@@ -784,7 +873,7 @@
       <div class="card-header">
         <div>
           <h2>3. Tagesgenauer 12-Monats-Kassensturz (Fixkosten-Unterkonto)</h2>
-          <div class="subtitle">Farbliche Markierungen: <strong style="color:var(--pink)">pink</strong> = Tiefpunkt, <strong style="color:var(--amber)">orange (↻)</strong> = auf nächsten Banktag verschoben, <strong style="color:var(--green)">grün (✓)</strong> = vorab bezahlt, <strong style="color:var(--accent)">blau (✓)</strong> = Fälligkeitsdatum erreicht.</div>
+          <div class="subtitle">Verlauf von Monatsende-Kontostand und Tages-Tiefpunkt über die nächsten 12 Monate.</div>
         </div>
       </div>
 
@@ -830,6 +919,89 @@
         </div>
       </details>
     </div>
+
+    <!-- LEGENDE DER FARBLICHEN MARKIERUNGEN (GANZ AM ENDE) -->
+    <div class="footer-legend" aria-label="Legende der farblichen Markierungen">
+      <span class="footer-legend-title">Farbliche Markierungen:</span>
+      <span class="footer-legend-item"><span class="dot" style="background:var(--pink)"></span><strong style="color:var(--pink)">Tiefpunkt</strong> = niedrigster Tagesstand</span>
+      <span class="footer-legend-item"><span class="dot" style="background:var(--amber)"></span><strong style="color:var(--amber)">↻ verschoben</strong> = auf nächsten Banktag verschoben</span>
+      <span class="footer-legend-item"><span class="dot" style="background:var(--green)"></span><strong style="color:var(--green)">✓ vorab bezahlt</strong> = manuell abgehakt</span>
+      <span class="footer-legend-item"><span class="dot" style="background:var(--accent)"></span><strong style="color:var(--accent)">✓ bezahlt</strong> = Fälligkeitsdatum erreicht</span>
+      <span class="footer-legend-item"><span class="dot" style="background:var(--red)"></span><strong style="color:var(--red)">Minus</strong> = Deckungslücke</span>
+    </div>
+  </div>
+
+  <!-- EINSTELLUNGEN MODAL -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="settingsModalTitle">Einstellungen</h2>
+        <button type="button" class="modal-close" id="closeSettingsBtn" aria-label="Schließen">×</button>
+      </div>
+      <div class="modal-body">
+        <!-- Dauerauftrag -->
+        <div class="settings-section">
+          <div class="settings-section-title">Dauerauftrag</div>
+          <div class="modal-grid-2">
+            <div class="field">
+              <label for="transferDay">Dauerauftrag am (Tag)</label>
+              <div class="input-row">
+                <select id="transferDay"></select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="transferMode">Höhe Dauerauftrag</label>
+              <div class="input-row">
+                <select id="transferMode">
+                  <option value="round5">Auto (auf 5 € gerundet)</option>
+                  <option value="exact">Exakter Durchschnitt</option>
+                  <option value="custom">Eigener Betrag</option>
+                </select>
+              </div>
+              <div class="input-row" id="customTransferWrap" style="display:none; margin-top:4px;">
+                <input id="customTransfer" type="number" step="1" min="0" />
+                <span class="unit">€</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Buchungs- & Banktag-Optionen -->
+        <div class="settings-section">
+          <div class="settings-section-title">Buchung & Bankarbeitstage</div>
+          <div class="options-box">
+            <label class="toggle-label" title="Verschiebt Termine an Wochenenden, NRW-Feiertagen sowie Heiligabend/Silvester automatisch auf den nächsten Bankarbeitstag">
+              <input type="checkbox" id="businessDaysToggle" />
+              Nur Bankarbeitstage (NRW)
+            </label>
+            <label class="toggle-label" title="Wenn du eine Zahlung vorab abhakst, wird der Betrag direkt von deinem Fixkosten-Kontostand abgezogen und am Fälligkeitstag nicht erneut berechnet">
+              <input type="checkbox" id="deductOnCheckToggle" />
+              Beim Abhaken vom Konto abziehen
+            </label>
+            <label class="toggle-label">
+              <input type="checkbox" id="autoUpdateToggle" />
+              Monatlich automatisch buchen
+            </label>
+            <div class="options-actions">
+              <span class="pill" id="lastBookedPill">Gebucht bis: Dez 2026</span>
+              <div class="toolbar">
+                <button class="btn btn-sm" id="bookNextBtn" title="Simuliert bzw. bucht den nächsten Monat sofort">Nächsten Monat jetzt buchen</button>
+                <button class="btn btn-sm" id="undoBookBtn" disabled title="Macht die letzte Buchung rückgängig">Rückgängig</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Farben anpassen -->
+        <div class="settings-section">
+          <div class="settings-section-title">
+            <span>Farben anpassen</span>
+            <button type="button" class="btn btn-sm" id="resetColorsBtn">Standardfarben</button>
+          </div>
+          <div class="color-grid" id="colorGrid"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -859,6 +1031,33 @@
     const STORAGE_KEY = "kostenplaner_pro_v2_" + (SYNC_KEY || "local");
     const MONTHS = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
 
+    const COLOR_FIELDS = [
+      { key: "bg", label: "Hintergrund", cssVar: "--bg" },
+      { key: "surface", label: "Karten & Felder", cssVar: "--surface" },
+      { key: "surface2", label: "Sekundärfläche", cssVar: "--surface-2" },
+      { key: "border", label: "Rahmen & Linien", cssVar: "--border" },
+      { key: "text", label: "Haupttext", cssVar: "--text" },
+      { key: "muted", label: "Nebentext", cssVar: "--muted" },
+      { key: "accent", label: "Akzent / Fixkosten", cssVar: "--accent", bgVar: "--accent-bg", alpha: 0.14 },
+      { key: "green", label: "Positiv / Puffer / Bezahlt", cssVar: "--green", bgVar: "--green-bg", alpha: 0.15 },
+      { key: "purple", label: "Rücklagen / Sparen", cssVar: "--purple" },
+      { key: "pink", label: "Tiefpunkt", cssVar: "--pink", bgVar: "--pink-bg", alpha: 0.15 },
+      { key: "amber", label: "Warnung / Banktag", cssVar: "--amber", bgVar: "--amber-bg", alpha: 0.14 },
+      { key: "red", label: "Negativ / Minus", cssVar: "--red", bgVar: "--red-bg", alpha: 0.15 }
+    ];
+
+    const DEFAULT_COLORS_LIGHT = {
+      bg: "#ffffff", surface: "#f7f7f5", surface2: "#efefec", border: "#e3e3df",
+      text: "#2f3437", muted: "#6b7280", accent: "#2383e2", green: "#0f7b6c",
+      purple: "#9065b0", pink: "#e11d74", amber: "#d9730d", red: "#e03e3e"
+    };
+
+    const DEFAULT_COLORS_DARK = {
+      bg: "#191919", surface: "#232323", surface2: "#2c2c2c", border: "#363636",
+      text: "#ebebea", muted: "#9b9a97", accent: "#529cca", green: "#4dab9a",
+      purple: "#a78bfa", pink: "#f472b6", amber: "#ffa344", red: "#ff7369"
+    };
+
     let isSavingCloud = false;
     let cloudSaveTimer = null;
     let lastSyncedJson = "";
@@ -887,6 +1086,68 @@
       dot.title = title;
     }
 
+    function hexToRgba(hex, alpha) {
+      const clean = String(hex || "").replace("#", "");
+      if (clean.length !== 6) return `rgba(128, 128, 128, ${alpha})`;
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      if (isNaN(r) || isNaN(g) || isNaN(b)) return `rgba(128, 128, 128, ${alpha})`;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function getDefaultPalette() {
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      return prefersDark ? DEFAULT_COLORS_DARK : DEFAULT_COLORS_LIGHT;
+    }
+
+    function applyCustomColors() {
+      const root = document.documentElement;
+      const custom = (state && state.customColors && typeof state.customColors === "object") ? state.customColors : {};
+      COLOR_FIELDS.forEach(f => {
+        const val = custom[f.key];
+        if (val && /^#[0-9a-fA-F]{6}$/.test(val)) {
+          root.style.setProperty(f.cssVar, val);
+          if (f.bgVar) root.style.setProperty(f.bgVar, hexToRgba(val, f.alpha || 0.14));
+        } else {
+          root.style.removeProperty(f.cssVar);
+          if (f.bgVar) root.style.removeProperty(f.bgVar);
+        }
+      });
+    }
+
+    function renderColorPickers() {
+      const grid = document.getElementById("colorGrid");
+      if (!grid) return;
+      grid.innerHTML = "";
+      const defaults = getDefaultPalette();
+      const custom = (state.customColors && typeof state.customColors === "object") ? state.customColors : {};
+
+      COLOR_FIELDS.forEach(f => {
+        const wrap = document.createElement("div");
+        wrap.className = "color-item";
+
+        const lbl = document.createElement("label");
+        lbl.setAttribute("for", "col_" + f.key);
+        lbl.textContent = f.label;
+
+        const inp = document.createElement("input");
+        inp.type = "color";
+        inp.id = "col_" + f.key;
+        inp.value = (custom[f.key] && /^#[0-9a-fA-F]{6}$/.test(custom[f.key])) ? custom[f.key] : defaults[f.key];
+
+        inp.addEventListener("input", (e) => {
+          if (!state.customColors || typeof state.customColors !== "object") state.customColors = {};
+          state.customColors[f.key] = e.target.value;
+          applyCustomColors();
+          saveState();
+        });
+
+        wrap.append(lbl, inp);
+        grid.appendChild(wrap);
+      });
+    }
+
     const DEFAULT_STATE = {
       income: 200,
       startBalance: 660.81,
@@ -901,6 +1162,7 @@
       autoUpdate: true,
       lastProcessedYear: 2026,
       lastProcessedMonth: 12,
+      customColors: {},
       paidOccurrences: {},
       unpaidOverrides: {},
       history: [],
@@ -1094,6 +1356,7 @@
       if (typeof s.businessDaysOnly === "undefined") s.businessDaysOnly = true;
       if (typeof s.deductOnCheck === "undefined") s.deductOnCheck = true;
       if (typeof s.autoUpdate === "undefined") s.autoUpdate = true;
+      if (!s.customColors || typeof s.customColors !== "object") s.customColors = {};
       if (!s.paidOccurrences || typeof s.paidOccurrences !== "object") s.paidOccurrences = {};
       if (!s.unpaidOverrides || typeof s.unpaidOverrides !== "object") s.unpaidOverrides = {};
       if (typeof s.lastProcessedYear === "undefined" || typeof s.lastProcessedMonth === "undefined") {
@@ -1193,6 +1456,8 @@
           if (nextJson !== JSON.stringify(state)) {
             state = normalized;
             try { localStorage.setItem(STORAGE_KEY, nextJson); } catch (e) {}
+            applyCustomColors();
+            renderColorPickers();
             syncRecurringDatesToWindow(false);
             syncTopInputs();
             renderFixedList();
@@ -1212,7 +1477,6 @@
       return (Number(n) || 0).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
     }
 
-    // Automatically keeps the visible date inputs for recurring items (1, 2, 4) synced to the active 12-month window
     function syncRecurringDatesToWindow(shouldSave = true) {
       const sMonth = Number(state.startMonth) || 1;
       const sYear = Number(state.startYear) || 2027;
@@ -1820,7 +2084,7 @@
 
     function renderChart(rows) {
       const box = document.getElementById("chartBox");
-      const W = 820, H = 180, padL = 56, padR = 16, padT = 18, padB = 28;
+      const W = 820, H = 142, padL = 54, padR = 16, padT = 14, padB = 24;
       const allVals = rows.flatMap(r => [r.balance, r.minInMonth]);
       const minV = Math.min(0, ...allVals);
       const maxV = Math.max(100, ...allVals);
@@ -1834,24 +2098,24 @@
       const lowPts = rows.map((r, i) => `${xAt(i).toFixed(1)},${yAt(r.minInMonth).toFixed(1)}`).join(" ");
 
       let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">`;
-      svg += `<line x1="${padL}" y1="${zeroY}" x2="${W - padR}" y2="${zeroY}" stroke="var(--border)" stroke-dasharray="4 3" stroke-width="1.2" />`;
-      svg += `<text x="${padL - 8}" y="${zeroY + 4}" text-anchor="end" font-size="11" fill="var(--muted)">0 €</text>`;
-      svg += `<text x="${padL - 8}" y="${padT + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${Math.round(maxV)} €</text>`;
+      svg += `<line x1="${padL}" y1="${zeroY}" x2="${W - padR}" y2="${zeroY}" stroke="var(--border)" stroke-dasharray="4 3" stroke-width="1.1" />`;
+      svg += `<text x="${padL - 8}" y="${zeroY + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">0 €</text>`;
+      svg += `<text x="${padL - 8}" y="${padT + 4}" text-anchor="end" font-size="10.5" fill="var(--muted)">${Math.round(maxV)} €</text>`;
       if (minV < 0) {
-        svg += `<text x="${padL - 8}" y="${H - padB}" text-anchor="end" font-size="11" fill="var(--red)">${Math.round(minV)} €</text>`;
+        svg += `<text x="${padL - 8}" y="${H - padB}" text-anchor="end" font-size="10.5" fill="var(--red)">${Math.round(minV)} €</text>`;
       }
 
-      svg += `<polyline fill="none" stroke="var(--pink)" stroke-width="1.8" stroke-dasharray="5 3" points="${lowPts}" />`;
-      svg += `<polyline fill="none" stroke="var(--accent)" stroke-width="2.4" points="${endPts}" />`;
+      svg += `<polyline fill="none" stroke="var(--pink)" stroke-width="1.7" stroke-dasharray="5 3" points="${lowPts}" />`;
+      svg += `<polyline fill="none" stroke="var(--accent)" stroke-width="2.2" points="${endPts}" />`;
 
       rows.forEach((r, i) => {
         const cx = xAt(i);
         const cyEnd = yAt(r.balance);
         const cyLow = yAt(r.minInMonth);
         const lowCol = r.minInMonth < 0 ? "var(--red)" : "var(--pink)";
-        svg += `<circle cx="${cx}" cy="${cyEnd}" r="3.2" fill="var(--accent)"><title>${r.label} Ende: ${fmt(r.balance)}</title></circle>`;
-        svg += `<circle cx="${cx}" cy="${cyLow}" r="${r.isGlobalLow || r.minInMonth < 0 ? 5.2 : 3.2}" fill="${lowCol}"><title>Tiefpunkt ${r.minDateLabel}: ${fmt(r.minInMonth)}</title></circle>`;
-        svg += `<text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--muted)">${r.shortLabel}</text>`;
+        svg += `<circle cx="${cx}" cy="${cyEnd}" r="3" fill="var(--accent)"><title>${r.label} Ende: ${fmt(r.balance)}</title></circle>`;
+        svg += `<circle cx="${cx}" cy="${cyLow}" r="${r.isGlobalLow || r.minInMonth < 0 ? 4.8 : 3}" fill="${lowCol}"><title>Tiefpunkt ${r.minDateLabel}: ${fmt(r.minInMonth)}</title></circle>`;
+        svg += `<text x="${cx}" y="${H - 6}" text-anchor="middle" font-size="10.5" fill="var(--muted)">${r.shortLabel}</text>`;
       });
 
       svg += `</svg>`;
@@ -2229,6 +2493,32 @@
       renderHistory();
     }
 
+    // Settings Modal Controls
+    const settingsModal = document.getElementById("settingsModal");
+    function openSettingsModal() {
+      renderColorPickers();
+      settingsModal.classList.add("open");
+    }
+    function closeSettingsModal() {
+      settingsModal.classList.remove("open");
+    }
+    document.getElementById("openSettingsBtn").addEventListener("click", openSettingsModal);
+    document.getElementById("closeSettingsBtn").addEventListener("click", closeSettingsModal);
+    settingsModal.addEventListener("click", (e) => {
+      if (e.target === settingsModal) closeSettingsModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && settingsModal.classList.contains("open")) {
+        closeSettingsModal();
+      }
+    });
+    document.getElementById("resetColorsBtn").addEventListener("click", () => {
+      state.customColors = {};
+      applyCustomColors();
+      renderColorPickers();
+      saveState(true);
+    });
+
     // Event Listeners
     document.getElementById("income").addEventListener("input", (e) => {
       state.income = parseFloat(e.target.value) || 0;
@@ -2326,6 +2616,8 @@
       if (confirm("Alle Werte auf deine ursprünglichen Standarddaten zurücksetzen?")) {
         state = JSON.parse(JSON.stringify(DEFAULT_STATE));
         document.getElementById("updateNotice").classList.remove("show");
+        applyCustomColors();
+        renderColorPickers();
         saveState(true); syncTopInputs(); renderFixedList(); renderSavingsList(); recalculate();
       }
     });
@@ -2353,6 +2645,8 @@
           const parsed = JSON.parse(reader.result);
           if (parsed && Array.isArray(parsed.fixed)) {
             state = normalizeState(parsed);
+            applyCustomColors();
+            renderColorPickers();
             syncRecurringDatesToWindow(false);
             saveState(true); syncTopInputs(); renderFixedList(); renderSavingsList(); recalculate();
           } else {
@@ -2369,6 +2663,8 @@
     // Boot & Cloud-Sync Lifecycle
     (async function boot() {
       initStaticControls();
+      applyCustomColors();
+      renderColorPickers();
       syncTopInputs();
       renderFixedList();
       renderSavingsList();
@@ -2378,6 +2674,8 @@
         await fetchFromCloud(false);
         runAutoMonthlyRollover();
         syncRecurringDatesToWindow();
+        applyCustomColors();
+        renderColorPickers();
         syncTopInputs();
         renderFixedList();
         renderSavingsList();
