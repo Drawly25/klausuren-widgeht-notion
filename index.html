@@ -686,7 +686,7 @@
         <div>
           <div class="header-title-row">
             <div class="header-title">Klausuren-Countdown</div>
-            <span class="sync-dot" id="syncDot" title="Lokaler Modus (Firebase noch nicht eingetragen)"></span>
+            <span class="sync-dot" id="syncDot" title="Synchronisation wird geprüft …"></span>
           </div>
           <div class="header-subtitle" id="summaryText">Lade Prüfungen …</div>
         </div>
@@ -760,15 +760,29 @@
     (function () {
       // =====================================================================
       // CLOUD-SYNC KONFIGURATION (Firebase Realtime Database)
-      // 1. Trage hier deine Firebase Realtime Database URL ein, z. B.:
-      //    "https://dein-projekt-default-rtdb.europe-west1.firebasedatabase.app"
-      // 2. Wähle einen eigenen geheimen Pfadnamen bei SYNC_KEY.
+      // Trage hier NUR deine Firebase Realtime Database URL ein, z. B.:
+      // "https://dein-projekt-default-rtdb.europe-west1.firebasedatabase.app"
+      //
+      // Der geheime Schlüssel steht NICHT in dieser Datei, sondern wird
+      // beim Einbetten in Notion an die URL angehängt:
+      // https://dein-name.github.io/klausuren-widget/?key=dein_geheimer_name
       // =====================================================================
       const FIREBASE_DB_URL = "https://klausur-countdown-widget-default-rtdb.europe-west1.firebasedatabase.app/";
-      const SYNC_KEY = "klausuren5_countdown4_widget3_notion2_eins1";
       // =====================================================================
 
-      const STORAGE_KEY = "notion_klausuren_widget_v2";
+      function getSyncKeyFromUrl() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const raw = (params.get("key") || "").trim();
+          return raw.replace(/[^a-zA-Z0-9_-]/g, "");
+        } catch (e) {
+          return "";
+        }
+      }
+
+      const SYNC_KEY = getSyncKeyFromUrl();
+      const STORAGE_KEY = "notion_klausuren_widget_v3_" + (SYNC_KEY || "local");
+
       const PRESET_COLORS = [
         "#2eaadc", // Notion Blue
         "#0f7b6c", // Notion Green
@@ -807,7 +821,7 @@
       const summaryText = document.getElementById("summaryText");
       const toastEl = document.getElementById("toast");
 
-      function isCloudConfigured() {
+      function hasValidDbUrl() {
         return (
           typeof FIREBASE_DB_URL === "string" &&
           FIREBASE_DB_URL.startsWith("https://") &&
@@ -815,10 +829,13 @@
         );
       }
 
+      function isCloudConfigured() {
+        return hasValidDbUrl() && SYNC_KEY.length > 0;
+      }
+
       function getCloudEndpoint() {
         const cleanBase = FIREBASE_DB_URL.replace(/\/+$/, "");
-        const cleanKey = encodeURIComponent(SYNC_KEY.replace(/[^a-zA-Z0-9_-]/g, "_"));
-        return `${cleanBase}/${cleanKey}.json`;
+        return `${cleanBase}/${encodeURIComponent(SYNC_KEY)}.json`;
       }
 
       function setSyncStatus(state, title) {
@@ -877,7 +894,6 @@
           if (!res.ok) throw new Error("HTTP " + res.status);
           const data = await res.json();
 
-          // Firebase returns null if empty, or an array/object of exams
           let cloudExams = [];
           if (Array.isArray(data)) {
             cloudExams = data.filter(Boolean);
@@ -893,7 +909,7 @@
           setSyncStatus("synced", "Cloud-Sync aktiv");
         } catch (e) {
           console.error("Cloud fetch error:", e);
-          setSyncStatus("error", "Sync-Fehler – prüfe deine Firebase-URL & Regeln");
+          setSyncStatus("error", "Sync-Fehler – prüfe Firebase-URL, Regeln und ?key=...");
         }
       }
 
@@ -901,7 +917,11 @@
         writeLocalCache(exams);
 
         if (!isCloudConfigured()) {
-          setSyncStatus("", "Lokal gespeichert (Firebase noch nicht verbunden)");
+          if (hasValidDbUrl() && !SYNC_KEY) {
+            setSyncStatus("", "Kein Schlüssel (?key=...) in der URL – nur lokal gespeichert");
+          } else {
+            setSyncStatus("", "Lokal gespeichert (Firebase noch nicht verbunden)");
+          }
           if (notify) showToast("Lokal gespeichert");
           return;
         }
@@ -937,7 +957,11 @@
           await fetchFromCloud(false);
           render();
         } else {
-          setSyncStatus("", "Lokal – trage deine Firebase-URL für Sync ein");
+          if (hasValidDbUrl() && !SYNC_KEY) {
+            setSyncStatus("", "Kein Schlüssel (?key=...) in der URL – lokaler Modus");
+          } else {
+            setSyncStatus("", "Lokal – trage deine Firebase-URL für Sync ein");
+          }
           if (!cached) {
             exams = [];
             render();
@@ -1331,7 +1355,6 @@
         renderSwatches();
         await loadExams();
 
-        // Auto-sync when returning to the Notion tab/app
         document.addEventListener("visibilitychange", () => {
           if (document.visibilityState === "visible") {
             fetchFromCloud(true);
@@ -1339,7 +1362,6 @@
           }
         });
 
-        // Periodic background sync every 30s & countdown refresh
         setInterval(() => {
           fetchFromCloud(true);
         }, 30 * 1000);
