@@ -1,0 +1,2411 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interaktiver Fixkosten- & Rücklagenplaner</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f7f7f5;
+      --surface-2: #efefec;
+      --border: #e3e3df;
+      --text: #2f3437;
+      --muted: #6b7280;
+      --accent: #2383e2;
+      --accent-bg: rgba(35, 131, 226, 0.1);
+      --green: #0f7b6c;
+      --green-bg: rgba(15, 123, 108, 0.12);
+      --amber: #d9730d;
+      --amber-bg: rgba(217, 115, 13, 0.12);
+      --pink: #e11d74;
+      --pink-bg: rgba(225, 29, 116, 0.12);
+      --red: #e03e3e;
+      --red-bg: rgba(224, 62, 62, 0.12);
+      --purple: #9065b0;
+      --ok: #2ecc71;
+      --warn-dot: #dfab01;
+      --radius: 10px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #191919;
+        --surface: #232323;
+        --surface-2: #2c2c2c;
+        --border: #363636;
+        --text: #ebebea;
+        --muted: #9b9a97;
+        --accent: #529cca;
+        --accent-bg: rgba(82, 156, 202, 0.14);
+        --green: #4dab9a;
+        --green-bg: rgba(77, 171, 154, 0.16);
+        --amber: #ffa344;
+        --amber-bg: rgba(255, 163, 68, 0.14);
+        --pink: #f472b6;
+        --pink-bg: rgba(244, 114, 182, 0.16);
+        --red: #ff7369;
+        --red-bg: rgba(255, 115, 105, 0.16);
+        --purple: #a78bfa;
+      }
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    h1 { font-size: 1.3rem; margin: 0; font-weight: 700; }
+    h2 { font-size: 1.02rem; margin: 0; font-weight: 600; }
+    .subtitle { font-size: 0.84rem; color: var(--muted); margin-top: 2px; }
+
+    /* Cloud Sync Status Dot */
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      opacity: 0.55;
+      flex-shrink: 0;
+      display: inline-block;
+      transition: background 0.2s ease, opacity 0.2s ease;
+      cursor: help;
+    }
+    .sync-dot.synced {
+      background: var(--ok);
+      opacity: 1;
+    }
+    .sync-dot.syncing {
+      background: var(--warn-dot);
+      opacity: 1;
+      animation: syncPulse 1s infinite ease-in-out;
+    }
+    .sync-dot.error {
+      background: var(--red);
+      opacity: 1;
+    }
+    @keyframes syncPulse {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 1; }
+    }
+
+    /* Auto-Update Bar & Toast */
+    .auto-bar {
+      margin-top: 12px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+    }
+    .auto-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      user-select: none;
+    }
+    .toggle-label input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .update-notice {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: var(--radius);
+      background: var(--accent-bg);
+      border: 1px solid var(--accent);
+      font-size: 0.84rem;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .update-notice.show { display: flex; }
+
+    /* Top Settings Grid */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+    }
+    .field label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    input[type="text"], input[type="number"], input[type="date"], select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+    input[type="number"] { text-align: right; font-variant-numeric: tabular-nums; }
+    input[type="date"] { font-variant-numeric: tabular-nums; }
+    .unit { font-size: 0.86rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    .kpi-label { font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
+    .kpi-val { font-size: 1.32rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .warn { color: var(--amber); }
+
+    /* Stacked Allocation Bar */
+    .bar-wrap {
+      height: 12px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+    }
+    .bar-seg { height: 100%; transition: width 0.25s ease; }
+    .legend {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+    /* Buffer Panel */
+    .buffer-box {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      border: 1px solid var(--green);
+      background: var(--green-bg);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .buffer-box.warn-box {
+      border-color: var(--amber);
+      background: var(--amber-bg);
+    }
+    .buffer-box.err-box {
+      border-color: var(--red);
+      background: var(--red-bg);
+    }
+    .buffer-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .buffer-title { font-size: 0.92rem; font-weight: 700; }
+    .buffer-desc { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .buffer-hero {
+      font-size: 1.45rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .buffer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+    .buffer-stat {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+    }
+    .buffer-stat-label { font-size: 0.73rem; color: var(--muted); margin-bottom: 3px; }
+    .buffer-stat-val { font-size: 1.02rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .buffer-stat-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .reserve-input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      color: var(--text);
+      padding-top: 4px;
+      border-top: 1px solid var(--border);
+    }
+    .reserve-input-row input {
+      width: 88px;
+      padding: 4px 6px;
+      font-size: 0.84rem;
+    }
+
+    /* Lists */
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .item-row {
+      display: grid;
+      grid-template-columns: 1.2fr 92px 122px 2.15fr 78px 24px;
+      gap: 8px;
+      align-items: start;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .saving-row {
+      display: grid;
+      grid-template-columns: 1.6fr 125px 125px 130px 28px;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .list-head {
+      display: grid;
+      gap: 8px;
+      padding: 0 12px 4px 12px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .list-head.fixed { grid-template-columns: 1.2fr 92px 122px 2.15fr 78px 24px; }
+    .list-head.saving { grid-template-columns: 1.6fr 125px 125px 130px 28px; }
+    .due-col { display: flex; flex-direction: column; gap: 6px; }
+    .due-pair {
+      display: grid;
+      grid-template-columns: 1fr 128px;
+      gap: 6px;
+      align-items: start;
+    }
+    .due-input-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .due-input-cell input[type="date"] { padding: 5px 6px; font-size: 0.82rem; }
+    .date-paid {
+      opacity: 0.52;
+      background: var(--surface-2) !important;
+      color: var(--muted) !important;
+      text-decoration: line-through;
+    }
+    .date-warn {
+      font-size: 0.67rem;
+      color: var(--amber);
+      background: var(--amber-bg);
+      border: 1px solid rgba(217, 115, 13, 0.32);
+      border-radius: 4px;
+      padding: 2px 5px;
+      line-height: 1.22;
+    }
+    .calc-val { text-align: right; font-weight: 600; font-size: 0.86rem; font-variant-numeric: tabular-nums; white-space: nowrap; padding-top: 6px; }
+    .hint-line {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 10px;
+      padding: 8px 10px;
+      background: var(--surface);
+      border-radius: 7px;
+      border-left: 3px solid var(--accent);
+    }
+
+    /* Simplified Payment Status Button (Section 1) */
+    .pay-chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.76rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+    .pay-chip:hover { border-color: var(--accent); }
+    .pay-chip.paid-manual {
+      background: var(--green-bg);
+      border-color: var(--green);
+      color: var(--green);
+      font-weight: 600;
+    }
+    .pay-chip.paid-auto {
+      background: var(--accent-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Read-only Status Tags in Bottom Table (Section 3) */
+    .due-tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+    .tbl-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.75rem;
+    }
+    .tbl-tag.paid-manual {
+      background: var(--green-bg);
+      border-color: var(--green);
+      color: var(--green);
+      font-weight: 600;
+    }
+    .tbl-tag.paid-auto {
+      background: var(--accent-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .tbl-tag .strike { text-decoration: line-through; opacity: 0.85; }
+
+    /* Highlighted shifted bank dates */
+    .shift-tag {
+      display: inline-block;
+      color: var(--amber);
+      background: var(--amber-bg);
+      font-weight: 700;
+      padding: 0 4px;
+      border-radius: 4px;
+      cursor: help;
+      border-bottom: 1px dotted var(--amber);
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.84rem;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .btn-sm { padding: 4px 9px; font-size: 0.78rem; }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn:hover { opacity: 0.88; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .del-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 4px 2px;
+      border-radius: 4px;
+    }
+    .del-btn:hover { color: var(--red); }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    /* Cashflow Table & Chart */
+    .chart-box {
+      width: 100%;
+      overflow-x: auto;
+      margin-bottom: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+    }
+    .chart-legend {
+      display: flex;
+      gap: 14px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+    th, td {
+      padding: 8px 9px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    th { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+    th.num, td.num { text-align: right; white-space: nowrap; }
+    tr.low-point { background: var(--pink-bg); }
+    tr.neg-row { background: var(--red-bg); }
+    .badge {
+      display: inline-block;
+      font-size: 0.69rem;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 999px;
+      margin-left: 5px;
+    }
+    .badge-low { background: var(--pink); color: #fff; }
+    .badge-neg { background: var(--red); color: #fff; }
+    .items-tags { font-size: 0.77rem; color: var(--muted); }
+    .sub-date { font-size: 0.72rem; color: var(--muted); display: block; font-weight: 400; margin-top: 2px; }
+
+    details.history-box {
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 12px;
+      background: var(--surface);
+      font-size: 0.82rem;
+    }
+    details.history-box summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    @media (max-width: 860px) {
+      .list-head { display: none; }
+      .item-row, .saving-row { grid-template-columns: 1fr 1fr; }
+      .due-col { grid-column: span 2; }
+      .due-pair { grid-template-columns: 1fr 122px; }
+      .calc-val { text-align: left; padding-top: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- HEADER & BASISDATEN -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="title-row">
+            <h1>Fixkosten- & Rücklagenplaner</h1>
+            <span class="sync-dot" id="syncDot" title="Synchronisation wird geprüft …"></span>
+          </div>
+          <div class="subtitle">Rechnet tagesgenau mit Bankarbeitstagen (NRW), aktualisiert wiederkehrende Daten automatisch und unterstützt einmalige & wiederkehrende Termine.</div>
+        </div>
+        <div class="toolbar">
+          <button class="btn" id="exportBtn" title="Einstellungen als Datei sichern">Backup speichern</button>
+          <button class="btn" id="importBtn" title="Gesichertes Backup laden">Backup laden</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" />
+          <button class="btn" id="resetBtn">Zurücksetzen</button>
+        </div>
+      </div>
+
+      <div class="settings-grid">
+        <div class="field">
+          <label for="income">Monatliches Einkommen</label>
+          <div class="input-row">
+            <input id="income" type="number" step="1" min="0" />
+            <span class="unit">€</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="startBalance">Stand Fixkosten-Konto</label>
+          <div class="input-row">
+            <input id="startBalance" type="number" step="0.01" />
+            <span class="unit">€</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="transferDay">Dauerauftrag am (Tag)</label>
+          <div class="input-row">
+            <select id="transferDay"></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="startMonth">Startmonat Vorschau</label>
+          <div class="input-row">
+            <select id="startMonth"></select>
+            <input id="startYear" type="number" min="2024" max="2035" style="width:76px" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="transferMode">Höhe Dauerauftrag</label>
+          <div class="input-row">
+            <select id="transferMode">
+              <option value="round5">Auto (auf 5 € gerundet)</option>
+              <option value="exact">Exakter Durchschnitt</option>
+              <option value="custom">Eigener Betrag</option>
+            </select>
+          </div>
+          <div class="input-row" id="customTransferWrap" style="display:none; margin-top:4px;">
+            <input id="customTransfer" type="number" step="1" min="0" />
+            <span class="unit">€</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- MONATLICHE AUTO-AKTUALISIERUNG & OPTIONEN -->
+      <div class="auto-bar">
+        <div class="auto-left">
+          <label class="toggle-label" title="Verschiebt Termine an Wochenenden, NRW-Feiertagen sowie Heiligabend/Silvester automatisch auf den nächsten Bankarbeitstag">
+            <input type="checkbox" id="businessDaysToggle" />
+            Nur Bankarbeitstage (NRW)
+          </label>
+          <label class="toggle-label" title="Wenn du eine Zahlung vorab abhakst, wird der Betrag direkt von deinem Fixkosten-Kontostand abgezogen und am Fälligkeitstag nicht erneut berechnet">
+            <input type="checkbox" id="deductOnCheckToggle" />
+            Beim Abhaken vom Konto abziehen
+          </label>
+          <label class="toggle-label">
+            <input type="checkbox" id="autoUpdateToggle" />
+            Monatlich automatisch buchen
+          </label>
+          <span class="pill" id="lastBookedPill">Gebucht bis: Dez 2026</span>
+        </div>
+        <div class="toolbar">
+          <button class="btn btn-sm" id="bookNextBtn" title="Simuliert bzw. bucht den nächsten Monat sofort">Nächsten Monat jetzt buchen</button>
+          <button class="btn btn-sm" id="undoBookBtn" disabled title="Macht die letzte Buchung rückgängig">Rückgängig</button>
+        </div>
+      </div>
+
+      <div class="update-notice" id="updateNotice">
+        <div id="updateNoticeText"></div>
+        <div class="toolbar">
+          <button class="btn btn-sm" id="noticeUndoBtn">Rückgängig</button>
+          <button class="btn btn-sm" id="noticeCloseBtn">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD / ERGEBNIS -->
+    <div class="card">
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Fixkosten / Monat (exakt)</div>
+          <div class="kpi-val" id="kpiExact">0,00 €</div>
+          <div class="kpi-sub" id="kpiAnnual">0,00 € im Jahr</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Dauerauftrag Fixkosten</div>
+          <div class="kpi-val" id="kpiTransfer">0,00 €</div>
+          <div class="kpi-sub" id="kpiBuffer">Puffer: +0,00 €/Jahr</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Geplante Rücklagen / Sparen</div>
+          <div class="kpi-val" style="color:var(--purple)" id="kpiSavings">0,00 €</div>
+          <div class="kpi-sub" id="kpiSavingsYear">0,00 € / Jahr gespart</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Übrig für Freizeit / Monat</div>
+          <div class="kpi-val pos" id="kpiFree">0,00 €</div>
+          <div class="kpi-sub" id="kpiFreePct">0 % vom Einkommen</div>
+        </div>
+      </div>
+
+      <div class="bar-wrap" id="allocBar"></div>
+      <div class="legend" id="allocLegend"></div>
+
+      <!-- PUFFER-ÜBERSICHT FIXKOSTEN-UNTERKONTO -->
+      <div class="buffer-box" id="bufferBox">
+        <div class="buffer-top">
+          <div>
+            <div class="buffer-title" id="bufferTitle">Puffer auf dem Fixkosten-Unterkonto</div>
+            <div class="buffer-desc" id="bufferDesc"></div>
+          </div>
+          <div class="buffer-hero pos" id="bufferHero">0,00 €</div>
+        </div>
+
+        <div>
+          <div class="bar-wrap" id="bufferBar" style="margin-bottom:6px;"></div>
+          <div class="legend" id="bufferLegend"></div>
+        </div>
+
+        <div class="buffer-grid">
+          <div class="buffer-stat">
+            <div class="buffer-stat-label">Für offene Rechnungen gebunden</div>
+            <div class="buffer-stat-val" id="bufBound">0,00 €</div>
+            <div class="buffer-stat-sub">Nötig für 0 € am Tages-Tiefpunkt</div>
+          </div>
+          <div class="buffer-stat">
+            <div class="buffer-stat-label">Echter Puffer (Tages-Tiefpunkt)</div>
+            <div class="buffer-stat-val pos" id="bufFree">0,00 €</div>
+            <div class="buffer-stat-sub" id="bufLowDate">Tiefpunkt am –</div>
+          </div>
+          <div class="buffer-stat">
+            <div class="buffer-stat-label">Puffer-Zuwachs / Jahr</div>
+            <div class="buffer-stat-val" id="bufGrowth">+0,00 €</div>
+            <div class="buffer-stat-sub">Durch deinen Dauerauftrag</div>
+          </div>
+        </div>
+
+        <div class="reserve-input-row">
+          <label for="targetReserve"><strong>Gewünschte Sicherheitsreserve</strong> auf dem Fixkosten-Konto:</label>
+          <input id="targetReserve" type="number" step="10" min="0" placeholder="0" />
+          <span class="unit">€</span>
+          <span id="bufSurplusText" style="margin-left:auto; font-weight:600;"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- FIXKOSTEN -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>1. Fixkosten mit Fälligkeitsdatum & Zahlungsstatus</h2>
+          <div class="subtitle">Wiederkehrende Daten aktualisieren ihr Jahr automatisch auf den nächsten Turnus. Abgehakte Termine werden ausgegraut und durchgestrichen.</div>
+        </div>
+        <button class="btn btn-primary" id="addFixedBtn">+ Fixkosten hinzufügen</button>
+      </div>
+
+      <div class="list-head fixed">
+        <span>Bezeichnung</span>
+        <span style="text-align:right">Betrag (€)</span>
+        <span>Turnus</span>
+        <span>Fällig am (Kalenderdatum) & Status</span>
+        <span style="text-align:right">Anteil / M.</span>
+        <span></span>
+      </div>
+      <div class="list" id="fixedList"></div>
+
+      <div class="hint-line" id="bankDayHint"></div>
+    </div>
+
+    <!-- RÜCKLAGEN / SPAREN -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>2. Geplante Rücklagen & Sparen</h2>
+          <div class="subtitle">Freiwillige monatliche Sparziele (werden beim Monatswechsel automatisch um die Monatsrate erhöht).</div>
+        </div>
+        <button class="btn btn-primary" id="addSavingBtn">+ Rücklage hinzufügen</button>
+      </div>
+
+      <div class="list-head saving">
+        <span>Sparziel / Unterkonto</span>
+        <span style="text-align:right">Monatlich (€)</span>
+        <span style="text-align:right">Aktueller Stand (€)</span>
+        <span style="text-align:right">Stand in 12 Monaten</span>
+        <span></span>
+      </div>
+      <div class="list" id="savingsList"></div>
+    </div>
+
+    <!-- 12-MONATS-KASSENSTURZ -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2>3. Tagesgenauer 12-Monats-Kassensturz (Fixkosten-Unterkonto)</h2>
+          <div class="subtitle">Farbliche Markierungen: <strong style="color:var(--pink)">pink</strong> = Tiefpunkt, <strong style="color:var(--amber)">orange (↻)</strong> = auf nächsten Banktag verschoben, <strong style="color:var(--green)">grün (✓)</strong> = vorab bezahlt, <strong style="color:var(--accent)">blau (✓)</strong> = Fälligkeitsdatum erreicht.</div>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <div class="chart-legend">
+          <span class="legend-item"><span class="dot" style="background:var(--accent)"></span>Kontostand Monatsende</span>
+          <span class="legend-item"><span class="dot" style="background:var(--pink)"></span>Tages-Tiefpunkt im Monat (vor Einzahlung)</span>
+        </div>
+        <div id="chartBox"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Monat</th>
+              <th class="num">Einzahlung</th>
+              <th class="num">Offene Ausg.</th>
+              <th class="num">Tages-Tiefpunkt</th>
+              <th class="num">Stand Ende</th>
+              <th>Fällige Posten (tatsächlicher Banktag)</th>
+            </tr>
+          </thead>
+          <tbody id="cashflowBody"></tbody>
+        </table>
+      </div>
+
+      <details class="history-box" id="historyBox" style="display:none;">
+        <summary id="historySummary">Buchungsverlauf (0 gebuchte Monate)</summary>
+        <div class="table-wrap" style="margin-top:8px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Gebuchter Monat</th>
+                <th class="num">Einzahlung</th>
+                <th class="num">Fixkosten</th>
+                <th class="num">Neuer Stand</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <script>
+    // =====================================================================
+    // CLOUD-SYNC KONFIGURATION (Firebase Realtime Database)
+    // Trage hier NUR deine bestehende Firebase Realtime Database URL ein:
+    // z. B. "https://dein-projekt-default-rtdb.europe-west1.firebasedatabase.app"
+    //
+    // Der geheime Schlüssel steht NICHT in dieser Datei, sondern wird
+    // beim Einbetten in Notion an die URL angehängt:
+    // https://dein-name.github.io/klausuren-widget/kostenplaner.html?key=dein_kostenplaner_schluessel
+    // =====================================================================
+    const FIREBASE_DB_URL = "https://klausur-countdown-widget-default-rtdb.europe-west1.firebasedatabase.app/";
+    // =====================================================================
+
+    function getSyncKeyFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const raw = (params.get("key") || "").trim();
+        return raw.replace(/[^a-zA-Z0-9_-]/g, "");
+      } catch (e) {
+        return "";
+      }
+    }
+
+    const SYNC_KEY = getSyncKeyFromUrl();
+    const STORAGE_KEY = "kostenplaner_pro_v2_" + (SYNC_KEY || "local");
+    const MONTHS = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+
+    let isSavingCloud = false;
+    let cloudSaveTimer = null;
+    let lastSyncedJson = "";
+
+    function hasValidDbUrl() {
+      return (
+        typeof FIREBASE_DB_URL === "string" &&
+        FIREBASE_DB_URL.startsWith("https://") &&
+        !FIREBASE_DB_URL.includes("HIER_DEINE_FIREBASE_URL")
+      );
+    }
+
+    function isCloudConfigured() {
+      return hasValidDbUrl() && SYNC_KEY.length > 0;
+    }
+
+    function getCloudEndpoint() {
+      const cleanBase = FIREBASE_DB_URL.replace(/\/+$/, "");
+      return `${cleanBase}/${encodeURIComponent(SYNC_KEY)}.json`;
+    }
+
+    function setSyncStatus(mode, title) {
+      const dot = document.getElementById("syncDot");
+      if (!dot) return;
+      dot.className = "sync-dot" + (mode ? " " + mode : "");
+      dot.title = title;
+    }
+
+    const DEFAULT_STATE = {
+      income: 200,
+      startBalance: 660.81,
+      transferDay: 1,
+      businessDaysOnly: true,
+      deductOnCheck: true,
+      startMonth: 1, // 1 = Jan
+      startYear: 2027,
+      transferMode: "round5", // round5 | exact | custom
+      customTransfer: 125,
+      targetReserve: 0,
+      autoUpdate: true,
+      lastProcessedYear: 2026,
+      lastProcessedMonth: 12,
+      paidOccurrences: {},
+      unpaidOverrides: {},
+      history: [],
+      undoStack: [],
+      fixed: [
+        { id: "fix_sem", name: "Semesterbeitrag", amount: 355.65, freq: 2, dates: ["2027-02-01", "2027-07-01"], dayOfMonth: 1 },
+        { id: "fix_moto", name: "Motorradversicherung", amount: 369.88, freq: 1, dates: ["2027-04-01"], dayOfMonth: 1 },
+        { id: "fix_spot", name: "Spotify", amount: 44.00, freq: 1, dates: ["2027-01-01"], dayOfMonth: 1 },
+        { id: "fix_gym", name: "Fitnessstudio", amount: 24.00, freq: 12, dates: [], dayOfMonth: 1 },
+        { id: "fix_abo", name: "Abo", amount: 5.49, freq: 12, dates: [], dayOfMonth: 1 }
+      ],
+      savings: [
+        { name: "Spar-Unterkonto", monthly: 0, current: 52.71 }
+      ]
+    };
+
+    // --- Date & NRW Bank Working Day Helpers ---
+    function pad2(n) { return String(n).padStart(2, "0"); }
+    function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
+    function daysInMonth(year, month) { return new Date(year, month, 0).getDate(); }
+    function clampDay(year, month, day) { return Math.min(Math.max(1, Number(day) || 1), daysInMonth(year, month)); }
+    function fmtDateDE(year, month, day) { return `${pad2(day)}.${pad2(month)}.${year}`; }
+    function fmtShortDateDE(month, day) { return `${pad2(day)}.${pad2(month)}.`; }
+    function isoKey(y, m, d) { return `${y}-${pad2(m)}-${pad2(d)}`; }
+    function makeOccKey(itemId, nomY, nomM, nomD) { return `${itemId}|${isoKey(nomY, nomM, nomD)}`; }
+    function genId() { return "fix_" + Math.random().toString(36).slice(2, 9); }
+
+    function makeDateUTC(y, m, d) { return new Date(Date.UTC(y, m - 1, d)); }
+    function getTodayUTC() {
+      const n = new Date();
+      return makeDateUTC(n.getFullYear(), n.getMonth() + 1, n.getDate());
+    }
+    function addDaysUTC(dt, days) {
+      const res = new Date(dt.getTime());
+      res.setUTCDate(res.getUTCDate() + days);
+      return res;
+    }
+
+    function getEasterSundayUTC(year) {
+      const a = year % 19;
+      const b = Math.floor(year / 100);
+      const c = year % 100;
+      const d = Math.floor(b / 4);
+      const e = b % 4;
+      const f = Math.floor((b + 8) / 25);
+      const g = Math.floor((b - f + 1) / 3);
+      const h = (19 * a + b - d - g + 15) % 30;
+      const i = Math.floor(c / 4);
+      const k = c % 4;
+      const l = (32 + 2 * e + 2 * i - h - k) % 7;
+      const m = Math.floor((a + 11 * h + 22 * l) / 451);
+      const month = Math.floor((h + l - 7 * m + 114) / 31);
+      const day = ((h + l - 7 * m + 114) % 31) + 1;
+      return makeDateUTC(year, month, day);
+    }
+
+    const holidayCache = {};
+    function getNRWHolidaysMap(year) {
+      if (holidayCache[year]) return holidayCache[year];
+      const map = {};
+      const put = (dt, name) => {
+        map[isoKey(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate())] = name;
+      };
+      const easter = getEasterSundayUTC(year);
+      put(makeDateUTC(year, 1, 1), "Neujahr");
+      put(addDaysUTC(easter, -2), "Karfreitag");
+      put(addDaysUTC(easter, 1), "Ostermontag");
+      put(makeDateUTC(year, 5, 1), "Tag der Arbeit");
+      put(addDaysUTC(easter, 39), "Christi Himmelfahrt");
+      put(addDaysUTC(easter, 50), "Pfingstmontag");
+      put(addDaysUTC(easter, 60), "Fronleichnam (NRW)");
+      put(makeDateUTC(year, 10, 3), "Tag der Deutschen Einheit");
+      put(makeDateUTC(year, 11, 1), "Allerheiligen (NRW)");
+      put(makeDateUTC(year, 12, 24), "Heiligabend (Bankfeiertag)");
+      put(makeDateUTC(year, 12, 25), "1. Weihnachtstag");
+      put(makeDateUTC(year, 12, 26), "2. Weihnachtstag");
+      put(makeDateUTC(year, 12, 31), "Silvester (Bankfeiertag)");
+      holidayCache[year] = map;
+      return map;
+    }
+
+    function resolveBankDate(year, month, day, useBusinessDays) {
+      const orig = makeDateUTC(year, month, clampDay(year, month, day));
+      if (!useBusinessDays) {
+        return {
+          year: orig.getUTCFullYear(),
+          month: orig.getUTCMonth() + 1,
+          day: orig.getUTCDate(),
+          origYear: orig.getUTCFullYear(),
+          origMonth: orig.getUTCMonth() + 1,
+          origDay: orig.getUTCDate(),
+          shifted: false,
+          reasons: []
+        };
+      }
+      let cur = new Date(orig.getTime());
+      const reasons = [];
+      for (let guard = 0; guard < 10; guard++) {
+        const y = cur.getUTCFullYear();
+        const m = cur.getUTCMonth() + 1;
+        const d = cur.getUTCDate();
+        const dow = cur.getUTCDay();
+        const hMap = getNRWHolidaysMap(y);
+        const key = isoKey(y, m, d);
+        if (hMap[key]) {
+          if (!reasons.includes(hMap[key])) reasons.push(hMap[key]);
+          cur = addDaysUTC(cur, 1);
+        } else if (dow === 0 || dow === 6) {
+          if (!reasons.includes("Wochenende")) reasons.push("Wochenende");
+          cur = addDaysUTC(cur, 1);
+        } else {
+          break;
+        }
+      }
+      return {
+        year: cur.getUTCFullYear(),
+        month: cur.getUTCMonth() + 1,
+        day: cur.getUTCDate(),
+        origYear: orig.getUTCFullYear(),
+        origMonth: orig.getUTCMonth() + 1,
+        origDay: orig.getUTCDate(),
+        shifted: cur.getTime() !== orig.getTime(),
+        reasons
+      };
+    }
+
+    function parseIsoDate(str) {
+      if (!str || typeof str !== "string") return null;
+      const parts = str.split("-").map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      return { year: parts[0], month: parts[1], day: parts[2] };
+    }
+
+    function prevMonthOf(year, month) {
+      return month === 1 ? { year: year - 1, month: 12 } : { year, month: month - 1 };
+    }
+
+    function nextMonthOf(year, month) {
+      return month === 12 ? { year: year + 1, month: 1 } : { year, month: month + 1 };
+    }
+
+    function buildDefaultQuarterlyDates(baseIso, fallbackYear) {
+      const p = parseIsoDate(baseIso) || { year: fallbackYear || 2027, month: 1, day: 1 };
+      const arr = [];
+      for (let k = 0; k < 4; k++) {
+        const totalM = (p.month - 1) + k * 3;
+        const m = (totalM % 12) + 1;
+        const y = p.year + Math.floor(totalM / 12);
+        const d = clampDay(y, m, p.day);
+        arr.push(isoKey(y, m, d));
+      }
+      return arr;
+    }
+
+    function migrateFixedItem(item, fallbackYear, idx) {
+      const f = (typeof item.freq === "number" || typeof item.freq === "string") ? Number(item.freq) : 12;
+      item.freq = f;
+      const yr = fallbackYear || 2027;
+      if (!item.id) item.id = "fix_" + idx + "_" + (item.name || "x").replace(/[^a-z0-9]/gi, "").slice(0, 6);
+      if (typeof item.dayOfMonth === "undefined") item.dayOfMonth = 1;
+      if (!Array.isArray(item.dates)) item.dates = [];
+
+      if (f === 0 || f === 1) {
+        if (item.dates.length < 1) item.dates = [`${yr}-01-01`];
+        item.dates = item.dates.slice(0, 1);
+      } else if (f === 2) {
+        if (item.dates.length < 2) {
+          item.dates = [item.dates[0] || `${yr}-01-01`, item.dates[1] || `${yr}-07-01`];
+        }
+        item.dates = item.dates.slice(0, 2);
+      } else if (f === 4) {
+        if (item.dates.length < 4) {
+          const defQ = buildDefaultQuarterlyDates(item.dates[0] || `${yr}-01-01`, yr);
+          for (let k = 0; k < 4; k++) {
+            if (!item.dates[k]) item.dates[k] = defQ[k];
+          }
+        }
+        item.dates = item.dates.slice(0, 4);
+      } else {
+        item.dates = [];
+      }
+      return item;
+    }
+
+    function normalizeState(parsed) {
+      const base = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      if (!parsed || typeof parsed !== "object") return base;
+      const s = Object.assign(base, parsed);
+      if (typeof s.targetReserve === "undefined") s.targetReserve = 0;
+      if (typeof s.transferDay === "undefined") s.transferDay = 1;
+      if (typeof s.businessDaysOnly === "undefined") s.businessDaysOnly = true;
+      if (typeof s.deductOnCheck === "undefined") s.deductOnCheck = true;
+      if (typeof s.autoUpdate === "undefined") s.autoUpdate = true;
+      if (!s.paidOccurrences || typeof s.paidOccurrences !== "object") s.paidOccurrences = {};
+      if (!s.unpaidOverrides || typeof s.unpaidOverrides !== "object") s.unpaidOverrides = {};
+      if (typeof s.lastProcessedYear === "undefined" || typeof s.lastProcessedMonth === "undefined") {
+        const p = prevMonthOf(Number(s.startYear) || 2027, Number(s.startMonth) || 1);
+        s.lastProcessedYear = p.year;
+        s.lastProcessedMonth = p.month;
+      }
+      if (!Array.isArray(s.history)) s.history = [];
+      if (!Array.isArray(s.undoStack)) s.undoStack = [];
+      if (!Array.isArray(s.fixed)) {
+        s.fixed = (s.fixed && typeof s.fixed === "object") ? Object.values(s.fixed).filter(Boolean) : [];
+      }
+      if (!Array.isArray(s.savings)) {
+        s.savings = (s.savings && typeof s.savings === "object") ? Object.values(s.savings).filter(Boolean) : [];
+      }
+      s.fixed = s.fixed.filter(Boolean).map((it, i) => migrateFixedItem(it, s.startYear || 2027, i));
+      s.savings = s.savings.filter(Boolean);
+      return s;
+    }
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return normalizeState(JSON.parse(raw));
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    let state = loadLocalState();
+
+    async function pushToCloudNow() {
+      if (!isCloudConfigured()) return;
+      isSavingCloud = true;
+      setSyncStatus("syncing", "Speichere in der Cloud …");
+      try {
+        const payload = JSON.stringify(state);
+        const res = await fetch(getCloudEndpoint(), {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: payload
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        lastSyncedJson = payload;
+        setSyncStatus("synced", "In der Cloud synchronisiert");
+      } catch (e) {
+        console.error("Cloud save error:", e);
+        setSyncStatus("error", "Cloud-Speichern fehlgeschlagen – prüfe Firebase-URL, Regeln und ?key=...");
+      } finally {
+        isSavingCloud = false;
+      }
+    }
+
+    function saveState(immediate = false) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+
+      if (!isCloudConfigured()) {
+        if (hasValidDbUrl() && !SYNC_KEY) {
+          setSyncStatus("", "Kein Schlüssel (?key=...) in der URL – nur lokal gespeichert");
+        } else {
+          setSyncStatus("", "Lokal gespeichert (Firebase noch nicht verbunden)");
+        }
+        return;
+      }
+
+      setSyncStatus("syncing", "Änderungen werden synchronisiert …");
+      clearTimeout(cloudSaveTimer);
+      if (immediate) {
+        pushToCloudNow();
+      } else {
+        cloudSaveTimer = setTimeout(() => {
+          cloudSaveTimer = null;
+          pushToCloudNow();
+        }, 550);
+      }
+    }
+
+    function isUserEditingField() {
+      const el = document.activeElement;
+      if (!el) return false;
+      const tag = el.tagName;
+      return tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA";
+    }
+
+    async function fetchFromCloud(silent = false) {
+      if (!isCloudConfigured() || isSavingCloud || cloudSaveTimer) return;
+      if (silent && isUserEditingField()) return;
+      if (!silent) setSyncStatus("syncing", "Synchronisiere …");
+
+      try {
+        const res = await fetch(getCloudEndpoint(), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+
+        if (data && typeof data === "object") {
+          const normalized = normalizeState(data);
+          const nextJson = JSON.stringify(normalized);
+          if (nextJson !== JSON.stringify(state)) {
+            state = normalized;
+            try { localStorage.setItem(STORAGE_KEY, nextJson); } catch (e) {}
+            syncRecurringDatesToWindow(false);
+            syncTopInputs();
+            renderFixedList();
+            renderSavingsList();
+            recalculate();
+          }
+          lastSyncedJson = nextJson;
+        }
+        setSyncStatus("synced", "Cloud-Sync aktiv");
+      } catch (e) {
+        console.error("Cloud fetch error:", e);
+        setSyncStatus("error", "Sync-Fehler – prüfe Firebase-URL, Regeln und ?key=...");
+      }
+    }
+
+    function fmt(n) {
+      return (Number(n) || 0).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+    }
+
+    // Automatically keeps the visible date inputs for recurring items (1, 2, 4) synced to the active 12-month window
+    function syncRecurringDatesToWindow(shouldSave = true) {
+      const sMonth = Number(state.startMonth) || 1;
+      const sYear = Number(state.startYear) || 2027;
+      let changed = false;
+      state.fixed.forEach((item, idx) => {
+        migrateFixedItem(item, sYear, idx);
+        const f = Number(item.freq);
+        if (f === 1 || f === 2 || f === 4) {
+          const slots = f === 1 ? 1 : (f === 2 ? 2 : 4);
+          for (let k = 0; k < slots; k++) {
+            const p = parseIsoDate(item.dates[k]);
+            if (!p) continue;
+            const targetYear = (p.month >= sMonth) ? sYear : (sYear + 1);
+            const targetDay = clampDay(targetYear, p.month, p.day);
+            const newIso = isoKey(targetYear, p.month, targetDay);
+            if (item.dates[k] !== newIso) {
+              item.dates[k] = newIso;
+              changed = true;
+            }
+          }
+        }
+      });
+      if (changed && shouldSave) saveState();
+    }
+
+    function getDueDaysInMonth(item, year, month) {
+      const f = Number(item.freq);
+      const days = [];
+      if (f === 12) {
+        days.push(clampDay(year, month, item.dayOfMonth || 1));
+      } else if (f === 0) {
+        const d = parseIsoDate(item.dates && item.dates[0]);
+        if (d && d.year === year && d.month === month) days.push(clampDay(year, month, d.day));
+      } else if (f === 1 || f === 2 || f === 4) {
+        const slots = f === 1 ? 1 : (f === 2 ? 2 : 4);
+        for (let k = 0; k < slots; k++) {
+          const d = parseIsoDate(item.dates && item.dates[k]);
+          if (d && d.month === month) days.push(clampDay(year, month, d.day));
+        }
+      }
+      return days;
+    }
+
+    function getOccurrenceStatus(occKey, effDateObj) {
+      const rec = state.paidOccurrences && state.paidOccurrences[occKey];
+      if (rec && rec.mode === "manual") return "manual";
+      if (state.unpaidOverrides && state.unpaidOverrides[occKey]) return "open";
+      const effUTC = makeDateUTC(effDateObj.year, effDateObj.month, effDateObj.day);
+      const todayUTC = getTodayUTC();
+      if (effUTC.getTime() <= todayUTC.getTime()) return "auto";
+      return "open";
+    }
+
+    function getOccurrenceForSlot(item, slotIdx) {
+      const f = Number(item.freq);
+      const sMonth = Number(state.startMonth) || 1;
+      const sYear = Number(state.startYear) || 2027;
+      const useBiz = !!state.businessDaysOnly;
+
+      if (f === 0) {
+        const d = parseIsoDate(item.dates && item.dates[0]);
+        if (!d) return null;
+        const eff = resolveBankDate(d.year, d.month, d.day, useBiz);
+        const occKey = makeOccKey(item.id, d.year, d.month, d.day);
+        return { occKey, nomY: d.year, nomM: d.month, nomD: d.day, eff, status: getOccurrenceStatus(occKey, eff) };
+      }
+
+      if (f === 12) {
+        const d = clampDay(sYear, sMonth, item.dayOfMonth || 1);
+        const eff = resolveBankDate(sYear, sMonth, d, useBiz);
+        const occKey = makeOccKey(item.id, sYear, sMonth, d);
+        return { occKey, nomY: sYear, nomM: sMonth, nomD: d, eff, status: getOccurrenceStatus(occKey, eff) };
+      }
+
+      const p = parseIsoDate(item.dates && item.dates[slotIdx]);
+      if (!p) return null;
+      const targetYear = (p.month >= sMonth) ? sYear : (sYear + 1);
+      const targetDay = clampDay(targetYear, p.month, p.day);
+      const eff = resolveBankDate(targetYear, p.month, targetDay, useBiz);
+      const occKey = makeOccKey(item.id, targetYear, p.month, targetDay);
+      return { occKey, nomY: targetYear, nomM: p.month, nomD: targetDay, eff, status: getOccurrenceStatus(occKey, eff) };
+    }
+
+    function getCurrentTransfer() {
+      let annualTotal = 0;
+      state.fixed.forEach(item => {
+        const f = Number(item.freq);
+        if (f > 0) {
+          annualTotal += (Number(item.amount) || 0) * f;
+        }
+      });
+      const exactMonthly = annualTotal / 12;
+      if (state.transferMode === "round5") return Math.ceil(exactMonthly / 5) * 5;
+      if (state.transferMode === "custom") return Number(state.customTransfer) || 0;
+      return Math.ceil(exactMonthly * 100) / 100;
+    }
+
+    function pushUndoSnapshot() {
+      const snap = {
+        startBalance: state.startBalance,
+        startMonth: state.startMonth,
+        startYear: state.startYear,
+        lastProcessedYear: state.lastProcessedYear,
+        lastProcessedMonth: state.lastProcessedMonth,
+        savingsCurrents: state.savings.map(s => s.current),
+        paidOccurrences: JSON.parse(JSON.stringify(state.paidOccurrences || {})),
+        unpaidOverrides: JSON.parse(JSON.stringify(state.unpaidOverrides || {})),
+        historyLen: state.history.length
+      };
+      state.undoStack.push(snap);
+      if (state.undoStack.length > 16) state.undoStack.shift();
+    }
+
+    function toggleOccurrencePaid(item, occKey, eff) {
+      const curStatus = getOccurrenceStatus(occKey, eff);
+      const amount = Number(item.amount) || 0;
+      const dateStr = fmtDateDE(eff.year, eff.month, eff.day);
+      pushUndoSnapshot();
+
+      const notice = document.getElementById("updateNotice");
+      const noticeText = document.getElementById("updateNoticeText");
+
+      if (curStatus === "open") {
+        delete state.unpaidOverrides[occKey];
+        const shouldDeduct = !!state.deductOnCheck;
+        if (shouldDeduct) {
+          state.startBalance = r2((Number(state.startBalance) || 0) - amount);
+        }
+        state.paidOccurrences[occKey] = {
+          mode: "manual",
+          amount,
+          deducted: shouldDeduct,
+          paidAt: new Date().toISOString().slice(0, 10)
+        };
+        noticeText.innerHTML = shouldDeduct
+          ? `<strong>Vorab bezahlt (${item.name} – ${dateStr}):</strong> −${fmt(amount)} wurden direkt vom Fixkosten-Konto abgezogen (neuer Stand: <strong>${fmt(state.startBalance)}</strong>) und am ${dateStr} nicht erneut berechnet.`
+          : `<strong>Als bezahlt markiert (${item.name} – ${dateStr}):</strong> Betrag (${fmt(amount)}) wird am ${dateStr} nicht mehr abgezogen (Kontostand unverändert).`;
+        notice.classList.add("show");
+      } else if (curStatus === "manual") {
+        const rec = state.paidOccurrences[occKey];
+        if (rec && rec.deducted) {
+          state.startBalance = r2((Number(state.startBalance) || 0) + (Number(rec.amount) || amount));
+        }
+        delete state.paidOccurrences[occKey];
+        const effUTC = makeDateUTC(eff.year, eff.month, eff.day);
+        if (effUTC.getTime() <= getTodayUTC().getTime()) {
+          state.unpaidOverrides[occKey] = true;
+        }
+        noticeText.innerHTML = (rec && rec.deducted)
+          ? `<strong>Markierung entfernt (${item.name} – ${dateStr}):</strong> +${fmt(rec.amount || amount)} wurden wieder auf das Fixkosten-Konto zurückgebucht (Stand: <strong>${fmt(state.startBalance)}</strong>).`
+          : `<strong>Markierung entfernt (${item.name} – ${dateStr}):</strong> Ausgabe ist wieder als offen eingeplant.`;
+        notice.classList.add("show");
+      } else if (curStatus === "auto") {
+        state.unpaidOverrides[occKey] = true;
+        noticeText.innerHTML = `<strong>Wieder als offen markiert (${item.name} – ${dateStr}):</strong> Trotz erreichtem Datum wird die Ausgabe weiter als offen eingerechnet.`;
+        notice.classList.add("show");
+      }
+
+      saveState(true);
+      syncTopInputs();
+      renderFixedList();
+      recalculate();
+    }
+
+    function applySingleMonth(targetYear, targetMonth, isAuto) {
+      const transfer = getCurrentTransfer();
+      let exp = 0;
+      const dueNames = [];
+      state.fixed.forEach(item => {
+        const dueDays = getDueDaysInMonth(item, targetYear, targetMonth);
+        dueDays.forEach(day => {
+          const eff = resolveBankDate(targetYear, targetMonth, day, !!state.businessDaysOnly);
+          const occKey = makeOccKey(item.id, targetYear, targetMonth, day);
+          const rec = state.paidOccurrences && state.paidOccurrences[occKey];
+          const a = Number(item.amount) || 0;
+          if (rec && rec.mode === "manual") {
+            dueNames.push(`${item.name || "Posten"} (bereits vorab bezahlt)`);
+          } else {
+            exp += a;
+            dueNames.push(`${item.name || "Posten"} (${fmtShortDateDE(eff.month, eff.day)})`);
+          }
+        });
+      });
+
+      state.startBalance = r2((Number(state.startBalance) || 0) + transfer - exp);
+      state.savings.forEach(s => {
+        s.current = r2((Number(s.current) || 0) + (Number(s.monthly) || 0));
+      });
+
+      state.lastProcessedYear = targetYear;
+      state.lastProcessedMonth = targetMonth;
+
+      const nxt = nextMonthOf(targetYear, targetMonth);
+      state.startYear = nxt.year;
+      state.startMonth = nxt.month;
+
+      syncRecurringDatesToWindow(false);
+
+      const entry = {
+        label: `${MONTHS[targetMonth - 1]} ${targetYear}`,
+        inflow: transfer,
+        outflow: r2(exp),
+        newBalance: state.startBalance,
+        details: (isAuto ? "[Auto] " : "[Manuell] ") + (dueNames.join(", ") || "Keine Fixkosten")
+      };
+      state.history.unshift(entry);
+      if (state.history.length > 24) state.history.pop();
+      return entry;
+    }
+
+    function runAutoMonthlyRollover() {
+      if (!state.autoUpdate) return;
+      const now = new Date();
+      const nowY = now.getFullYear();
+      const nowM = now.getMonth() + 1;
+
+      const lastTotal = state.lastProcessedYear * 12 + state.lastProcessedMonth;
+      const nowTotal = nowY * 12 + nowM;
+      const diff = nowTotal - lastTotal;
+
+      if (diff <= 0) return;
+      const monthsToProcess = Math.min(diff, 24);
+
+      pushUndoSnapshot();
+      const bookedEntries = [];
+      let curY = state.lastProcessedYear;
+      let curM = state.lastProcessedMonth;
+
+      for (let i = 0; i < monthsToProcess; i++) {
+        const nxt = nextMonthOf(curY, curM);
+        curY = nxt.year;
+        curM = nxt.month;
+        bookedEntries.push(applySingleMonth(curY, curM, true));
+      }
+
+      saveState(true);
+
+      const notice = document.getElementById("updateNotice");
+      const noticeText = document.getElementById("updateNoticeText");
+      if (bookedEntries.length === 1) {
+        const e = bookedEntries[0];
+        noticeText.innerHTML = `<strong>Automatisch aktualisiert (${e.label}):</strong> +${fmt(e.inflow)} Einzahlung, −${fmt(e.outflow)} Fixkosten → neuer Stand: <strong>${fmt(e.newBalance)}</strong>.`;
+      } else {
+        const first = bookedEntries[0].label;
+        const last = bookedEntries[bookedEntries.length - 1].label;
+        noticeText.innerHTML = `<strong>Automatisch aktualisiert (${bookedEntries.length} Monate: ${first} – ${last}):</strong> Neuer Stand Fixkosten-Konto: <strong>${fmt(state.startBalance)}</strong>.`;
+      }
+      notice.classList.add("show");
+    }
+
+    function undoLastBooking() {
+      if (!state.undoStack || state.undoStack.length === 0) return;
+      const snap = state.undoStack.pop();
+      state.startBalance = snap.startBalance;
+      state.startMonth = snap.startMonth;
+      state.startYear = snap.startYear;
+      state.lastProcessedYear = snap.lastProcessedYear;
+      state.lastProcessedMonth = snap.lastProcessedMonth;
+      if (Array.isArray(snap.savingsCurrents)) {
+        state.savings.forEach((s, i) => {
+          if (typeof snap.savingsCurrents[i] !== "undefined") s.current = snap.savingsCurrents[i];
+        });
+      }
+      if (snap.paidOccurrences) state.paidOccurrences = snap.paidOccurrences;
+      if (snap.unpaidOverrides) state.unpaidOverrides = snap.unpaidOverrides;
+      if (typeof snap.historyLen === "number") {
+        while (state.history.length > snap.historyLen) state.history.shift();
+      }
+      syncRecurringDatesToWindow(false);
+      document.getElementById("updateNotice").classList.remove("show");
+      saveState(true);
+      syncTopInputs();
+      renderFixedList();
+      renderSavingsList();
+      recalculate();
+    }
+
+    function initStaticControls() {
+      const sm = document.getElementById("startMonth");
+      sm.innerHTML = "";
+      MONTHS.forEach((label, idx) => {
+        const o = document.createElement("option");
+        o.value = idx + 1;
+        o.textContent = label;
+        sm.appendChild(o);
+      });
+
+      const td = document.getElementById("transferDay");
+      td.innerHTML = "";
+      for (let d = 1; d <= 28; d++) {
+        const o = document.createElement("option");
+        o.value = d;
+        o.textContent = `${d}. des Monats`;
+        td.appendChild(o);
+      }
+    }
+
+    function syncTopInputs() {
+      document.getElementById("income").value = state.income;
+      document.getElementById("startBalance").value = state.startBalance;
+      document.getElementById("transferDay").value = state.transferDay || 1;
+      document.getElementById("startMonth").value = state.startMonth;
+      document.getElementById("startYear").value = state.startYear;
+      document.getElementById("transferMode").value = state.transferMode;
+      document.getElementById("customTransfer").value = state.customTransfer;
+      document.getElementById("targetReserve").value = state.targetReserve || 0;
+      document.getElementById("customTransferWrap").style.display = state.transferMode === "custom" ? "flex" : "none";
+      document.getElementById("autoUpdateToggle").checked = !!state.autoUpdate;
+      document.getElementById("businessDaysToggle").checked = !!state.businessDaysOnly;
+      document.getElementById("deductOnCheckToggle").checked = !!state.deductOnCheck;
+
+      const hint = document.getElementById("bankDayHint");
+      const bizTxt = state.businessDaysOnly
+        ? "Bankarbeitstage (NRW) & Frühmorgens-Schutz aktiv: Wochenenden, NRW-Feiertage und Bankfeiertage (24./31.12.) verschieben Zahlungen auf den nächsten Werktag."
+        : "Kalendertage-Modus (Frühmorgens-Schutz aktiv): Zahlungen werden exakt am Kalendertag gerechnet.";
+      const dedTxt = state.deductOnCheck
+        ? " Beim Abhaken einer vorab bezahlten Ausgabe wird der Betrag automatisch vom Fixkosten-Kontostand abgezogen."
+        : " Beim Abhaken wird nur der Status auf „bereits bezahlt“ gesetzt (Kontostand bleibt unverändert).";
+      hint.innerHTML = `<strong>Hinweis:</strong> ${bizTxt}${dedTxt}`;
+
+      const mLabel = MONTHS[(state.lastProcessedMonth || 12) - 1] || "Dez";
+      document.getElementById("lastBookedPill").textContent = `Gebucht bis: ${mLabel} ${state.lastProcessedYear || 2026}`;
+
+      const nxt = nextMonthOf(state.lastProcessedYear || 2026, state.lastProcessedMonth || 12);
+      document.getElementById("bookNextBtn").textContent = `${MONTHS[nxt.month - 1]} ${nxt.year} jetzt buchen`;
+      document.getElementById("undoBookBtn").disabled = !state.undoStack || state.undoStack.length === 0;
+    }
+
+    function makeDateInput(isoVal, isPaid, onChange) {
+      const inp = document.createElement("input");
+      inp.type = "date";
+      inp.value = isoVal || `${state.startYear || 2027}-01-01`;
+      if (isPaid) inp.className = "date-paid";
+      inp.addEventListener("change", (e) => onChange(e.target.value));
+      return inp;
+    }
+
+    function makeDayOfMonthSelect(selectedDay, isPaid, onChange) {
+      const sel = document.createElement("select");
+      if (isPaid) sel.className = "date-paid";
+      for (let d = 1; d <= 31; d++) {
+        const o = document.createElement("option");
+        o.value = d;
+        o.textContent = `Am ${d}. jeden Monats`;
+        if (Number(selectedDay) === d) o.selected = true;
+        sel.appendChild(o);
+      }
+      sel.addEventListener("change", (e) => onChange(Number(e.target.value)));
+      return sel;
+    }
+
+    function makePaidButton(item, occ) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      if (!occ) {
+        btn.className = "pay-chip";
+        btn.textContent = "☐ bereits bezahlt";
+        btn.disabled = true;
+        return btn;
+      }
+      const nextDateStr = fmtDateDE(occ.eff.year, occ.eff.month, occ.eff.day);
+      if (occ.status === "manual") {
+        btn.className = "pay-chip paid-manual";
+        btn.textContent = "✓ bereits bezahlt";
+        btn.title = `Termin (${nextDateStr}) wurde vorab bezahlt – Klicken zum Rückgängigmachen`;
+      } else if (occ.status === "auto") {
+        btn.className = "pay-chip paid-auto";
+        btn.textContent = "✓ bezahlt";
+        btn.title = `Fälligkeitsdatum (${nextDateStr}) erreicht – automatisch als bezahlt markiert`;
+      } else {
+        btn.className = "pay-chip";
+        btn.textContent = "☐ bereits bezahlt";
+        btn.title = `Klicken, wenn der Termin (${nextDateStr}) bereits bezahlt wurde`;
+      }
+      btn.addEventListener("click", () => toggleOccurrencePaid(item, occ.occKey, occ.eff));
+      return btn;
+    }
+
+    function makeShiftWarningEl(occ) {
+      if (!state.businessDaysOnly || !occ || !occ.eff || !occ.eff.shifted) return null;
+      const effStr = fmtShortDateDE(occ.eff.month, occ.eff.day);
+      const warnEl = document.createElement("div");
+      warnEl.className = "date-warn";
+      warnEl.textContent = `↻ ${occ.eff.reasons.join(", ")} → Abbuchung am ${effStr}`;
+      return warnEl;
+    }
+
+    function renderFixedList() {
+      const container = document.getElementById("fixedList");
+      container.innerHTML = "";
+      const yr = Number(state.startYear) || 2027;
+
+      state.fixed.forEach((item, idx) => {
+        migrateFixedItem(item, yr, idx);
+        const row = document.createElement("div");
+        row.className = "item-row";
+
+        const nameIn = document.createElement("input");
+        nameIn.type = "text";
+        nameIn.value = item.name;
+        nameIn.placeholder = "z. B. Versicherung";
+        nameIn.addEventListener("input", (e) => {
+          state.fixed[idx].name = e.target.value;
+          saveState();
+          recalculate();
+        });
+
+        const amtIn = document.createElement("input");
+        amtIn.type = "number";
+        amtIn.step = "0.01";
+        amtIn.min = "0";
+        amtIn.value = item.amount;
+        amtIn.addEventListener("input", (e) => {
+          state.fixed[idx].amount = parseFloat(e.target.value) || 0;
+          saveState();
+          recalculate();
+        });
+
+        const freqSel = document.createElement("select");
+        [
+          { val: 0, label: "Einmalig" },
+          { val: 12, label: "Monatlich" },
+          { val: 4, label: "Vierteljährlich" },
+          { val: 2, label: "Halbjährlich" },
+          { val: 1, label: "Jährlich" }
+        ].forEach(o => {
+          const opt = document.createElement("option");
+          opt.value = o.val;
+          opt.textContent = o.label;
+          if (Number(item.freq) === o.val) opt.selected = true;
+          freqSel.appendChild(opt);
+        });
+        freqSel.addEventListener("change", (e) => {
+          const newFreq = Number(e.target.value);
+          state.fixed[idx].freq = newFreq;
+          if (newFreq === 0 || newFreq === 1) {
+            state.fixed[idx].dates = [state.fixed[idx].dates[0] || `${yr}-01-01`];
+          } else if (newFreq === 2) {
+            state.fixed[idx].dates = [state.fixed[idx].dates[0] || `${yr}-01-01`, state.fixed[idx].dates[1] || `${yr}-07-01`];
+          } else if (newFreq === 4) {
+            state.fixed[idx].dates = buildDefaultQuarterlyDates(state.fixed[idx].dates[0] || `${yr}-01-01`, yr);
+          } else {
+            state.fixed[idx].dates = [];
+            if (!state.fixed[idx].dayOfMonth) state.fixed[idx].dayOfMonth = 1;
+          }
+          syncRecurringDatesToWindow(false);
+          saveState(true);
+          renderFixedList();
+          recalculate();
+        });
+
+        const dueCol = document.createElement("div");
+        dueCol.className = "due-col";
+        const f = Number(item.freq);
+
+        if (f === 12) {
+          const occ = getOccurrenceForSlot(item, 0);
+          const isPaid = occ && occ.status !== "open";
+          const pair = document.createElement("div");
+          pair.className = "due-pair";
+
+          const inputCell = document.createElement("div");
+          inputCell.className = "due-input-cell";
+          inputCell.appendChild(makeDayOfMonthSelect(item.dayOfMonth || 1, isPaid, (d) => {
+            state.fixed[idx].dayOfMonth = d;
+            saveState(true);
+            renderFixedList();
+            recalculate();
+          }));
+          const w = makeShiftWarningEl(occ);
+          if (w) inputCell.appendChild(w);
+
+          pair.appendChild(inputCell);
+          pair.appendChild(makePaidButton(item, occ));
+          dueCol.appendChild(pair);
+        } else {
+          const slotCount = (f === 0 || f === 1) ? 1 : (f === 2 ? 2 : 4);
+          for (let k = 0; k < slotCount; k++) {
+            const occ = getOccurrenceForSlot(item, k);
+            const isPaid = occ && occ.status !== "open";
+            const pair = document.createElement("div");
+            pair.className = "due-pair";
+
+            const inputCell = document.createElement("div");
+            inputCell.className = "due-input-cell";
+            inputCell.appendChild(makeDateInput(item.dates[k], isPaid, (val) => {
+              state.fixed[idx].dates[k] = val;
+              if (f !== 0) syncRecurringDatesToWindow(false);
+              saveState(true);
+              renderFixedList();
+              recalculate();
+            }));
+            const w = makeShiftWarningEl(occ);
+            if (w) inputCell.appendChild(w);
+
+            pair.appendChild(inputCell);
+            pair.appendChild(makePaidButton(item, occ));
+            dueCol.appendChild(pair);
+          }
+        }
+
+        const mVal = document.createElement("div");
+        mVal.className = "calc-val";
+        mVal.id = "fixed_m_" + idx;
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "del-btn";
+        delBtn.title = "Löschen";
+        delBtn.textContent = "×";
+        delBtn.addEventListener("click", () => {
+          state.fixed.splice(idx, 1);
+          saveState(true);
+          renderFixedList();
+          recalculate();
+        });
+
+        row.append(nameIn, amtIn, freqSel, dueCol, mVal, delBtn);
+        container.appendChild(row);
+      });
+    }
+
+    function renderSavingsList() {
+      const container = document.getElementById("savingsList");
+      container.innerHTML = "";
+
+      state.savings.forEach((item, idx) => {
+        const row = document.createElement("div");
+        row.className = "saving-row";
+
+        const nameIn = document.createElement("input");
+        nameIn.type = "text";
+        nameIn.value = item.name;
+        nameIn.placeholder = "z. B. Urlaub / Notgroschen";
+        nameIn.addEventListener("input", (e) => {
+          state.savings[idx].name = e.target.value;
+          saveState();
+        });
+
+        const monIn = document.createElement("input");
+        monIn.type = "number";
+        monIn.step = "1";
+        monIn.min = "0";
+        monIn.value = item.monthly;
+        monIn.addEventListener("input", (e) => {
+          state.savings[idx].monthly = parseFloat(e.target.value) || 0;
+          saveState();
+          recalculate();
+        });
+
+        const curIn = document.createElement("input");
+        curIn.type = "number";
+        curIn.step = "0.01";
+        curIn.min = "0";
+        curIn.value = item.current;
+        curIn.addEventListener("input", (e) => {
+          state.savings[idx].current = parseFloat(e.target.value) || 0;
+          saveState();
+          recalculate();
+        });
+
+        const endVal = document.createElement("div");
+        endVal.className = "calc-val pos";
+        endVal.style.paddingTop = "0";
+        endVal.id = "sav_end_" + idx;
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "del-btn";
+        delBtn.title = "Löschen";
+        delBtn.textContent = "×";
+        delBtn.addEventListener("click", () => {
+          state.savings.splice(idx, 1);
+          saveState(true);
+          renderSavingsList();
+          recalculate();
+        });
+
+        row.append(nameIn, monIn, curIn, endVal, delBtn);
+        container.appendChild(row);
+      });
+    }
+
+    function renderHistory() {
+      const box = document.getElementById("historyBox");
+      const tbody = document.getElementById("historyBody");
+      const summary = document.getElementById("historySummary");
+      if (!state.history || state.history.length === 0) {
+        box.style.display = "none";
+        return;
+      }
+      box.style.display = "block";
+      summary.textContent = `Buchungsverlauf (${state.history.length} gebuchte Monate)`;
+      tbody.innerHTML = "";
+      state.history.forEach(h => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${h.label}</strong></td>
+          <td class="num pos">+${fmt(h.inflow)}</td>
+          <td class="num">−${fmt(h.outflow)}</td>
+          <td class="num"><strong>${fmt(h.newBalance)}</strong></td>
+          <td class="items-tags">${h.details}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderChart(rows) {
+      const box = document.getElementById("chartBox");
+      const W = 820, H = 180, padL = 56, padR = 16, padT = 18, padB = 28;
+      const allVals = rows.flatMap(r => [r.balance, r.minInMonth]);
+      const minV = Math.min(0, ...allVals);
+      const maxV = Math.max(100, ...allVals);
+      const range = (maxV - minV) || 1;
+
+      const xAt = (i) => padL + (i / (rows.length - 1)) * (W - padL - padR);
+      const yAt = (v) => padT + (1 - (v - minV) / range) * (H - padT - padB);
+
+      const zeroY = yAt(0);
+      const endPts = rows.map((r, i) => `${xAt(i).toFixed(1)},${yAt(r.balance).toFixed(1)}`).join(" ");
+      const lowPts = rows.map((r, i) => `${xAt(i).toFixed(1)},${yAt(r.minInMonth).toFixed(1)}`).join(" ");
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" style="width:100%; height:auto; display:block;">`;
+      svg += `<line x1="${padL}" y1="${zeroY}" x2="${W - padR}" y2="${zeroY}" stroke="var(--border)" stroke-dasharray="4 3" stroke-width="1.2" />`;
+      svg += `<text x="${padL - 8}" y="${zeroY + 4}" text-anchor="end" font-size="11" fill="var(--muted)">0 €</text>`;
+      svg += `<text x="${padL - 8}" y="${padT + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${Math.round(maxV)} €</text>`;
+      if (minV < 0) {
+        svg += `<text x="${padL - 8}" y="${H - padB}" text-anchor="end" font-size="11" fill="var(--red)">${Math.round(minV)} €</text>`;
+      }
+
+      svg += `<polyline fill="none" stroke="var(--pink)" stroke-width="1.8" stroke-dasharray="5 3" points="${lowPts}" />`;
+      svg += `<polyline fill="none" stroke="var(--accent)" stroke-width="2.4" points="${endPts}" />`;
+
+      rows.forEach((r, i) => {
+        const cx = xAt(i);
+        const cyEnd = yAt(r.balance);
+        const cyLow = yAt(r.minInMonth);
+        const lowCol = r.minInMonth < 0 ? "var(--red)" : "var(--pink)";
+        svg += `<circle cx="${cx}" cy="${cyEnd}" r="3.2" fill="var(--accent)"><title>${r.label} Ende: ${fmt(r.balance)}</title></circle>`;
+        svg += `<circle cx="${cx}" cy="${cyLow}" r="${r.isGlobalLow || r.minInMonth < 0 ? 5.2 : 3.2}" fill="${lowCol}"><title>Tiefpunkt ${r.minDateLabel}: ${fmt(r.minInMonth)}</title></circle>`;
+        svg += `<text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--muted)">${r.shortLabel}</text>`;
+      });
+
+      svg += `</svg>`;
+      box.innerHTML = svg;
+    }
+
+    function recalculate() {
+      const income = Number(state.income) || 0;
+      const startBal = Number(state.startBalance) || 0;
+      const transferDay = Number(state.transferDay) || 1;
+      const useBizDays = !!state.businessDaysOnly;
+      const targetReserve = Math.max(0, Number(state.targetReserve) || 0);
+
+      let annualTotal = 0;
+      state.fixed.forEach((item, idx) => {
+        const f = Number(item.freq);
+        const el = document.getElementById("fixed_m_" + idx);
+        if (f === 0) {
+          if (el) {
+            el.textContent = "Einmalig";
+            el.style.color = "var(--muted)";
+          }
+        } else {
+          const ann = (Number(item.amount) || 0) * f;
+          annualTotal += ann;
+          if (el) {
+            el.textContent = fmt(ann / 12);
+            el.style.color = "";
+          }
+        }
+      });
+      const exactMonthly = annualTotal / 12;
+      const transfer = getCurrentTransfer();
+
+      let totalSavingsMonthly = 0;
+      state.savings.forEach((item, idx) => {
+        const m = Number(item.monthly) || 0;
+        const c = Number(item.current) || 0;
+        totalSavingsMonthly += m;
+        const el = document.getElementById("sav_end_" + idx);
+        if (el) el.textContent = fmt(c + m * 12);
+      });
+
+      const freeMonthly = income - transfer - totalSavingsMonthly;
+      const annualBuffer = transfer * 12 - annualTotal;
+
+      document.getElementById("kpiExact").textContent = fmt(exactMonthly);
+      document.getElementById("kpiAnnual").textContent = fmt(annualTotal) + " im Jahr (wiederk.)";
+      document.getElementById("kpiTransfer").textContent = fmt(transfer);
+      const bufSign = annualBuffer >= 0 ? "+" : "";
+      document.getElementById("kpiBuffer").textContent = `Puffer: ${bufSign}${fmt(annualBuffer)} / Jahr`;
+
+      document.getElementById("kpiSavings").textContent = fmt(totalSavingsMonthly);
+      document.getElementById("kpiSavingsYear").textContent = fmt(totalSavingsMonthly * 12) + " / Jahr neu gespart";
+
+      const freeEl = document.getElementById("kpiFree");
+      freeEl.textContent = fmt(freeMonthly);
+      freeEl.className = "kpi-val " + (freeMonthly >= 0 ? "pos" : "neg");
+      const freePct = income > 0 ? Math.round((freeMonthly / income) * 100) : 0;
+      document.getElementById("kpiFreePct").textContent = `${freePct} % vom Einkommen`;
+
+      const denom = Math.max(income, transfer + totalSavingsMonthly, 1);
+      const pFixed = Math.max(0, transfer / denom * 100);
+      const pSav = Math.max(0, totalSavingsMonthly / denom * 100);
+      const pFree = Math.max(0, freeMonthly / denom * 100);
+
+      document.getElementById("allocBar").innerHTML = `
+        <div class="bar-seg" style="width:${pFixed}%; background:var(--accent)"></div>
+        <div class="bar-seg" style="width:${pSav}%; background:var(--purple)"></div>
+        <div class="bar-seg" style="width:${pFree}%; background:var(--green)"></div>
+      `;
+      document.getElementById("allocLegend").innerHTML = `
+        <span class="legend-item"><span class="dot" style="background:var(--accent)"></span>Fixkosten (${fmt(transfer)})</span>
+        <span class="legend-item"><span class="dot" style="background:var(--purple)"></span>Rücklagen (${fmt(totalSavingsMonthly)})</span>
+        <span class="legend-item"><span class="dot" style="background:var(--green)"></span>Freizeit (${fmt(Math.max(0, freeMonthly))})</span>
+      `;
+
+      const sMonth = Number(state.startMonth) || 1;
+      const sYear = Number(state.startYear) || 2027;
+
+      const buckets = [];
+      const bucketByKey = {};
+      for (let i = 0; i < 12; i++) {
+        const mIndex0 = (sMonth - 1 + i) % 12;
+        const mNum = mIndex0 + 1;
+        const yr = sYear + Math.floor((sMonth - 1 + i) / 12);
+        const key = `${yr}-${pad2(mNum)}`;
+        const b = {
+          index: i,
+          year: yr,
+          month: mNum,
+          key,
+          label: `${MONTHS[mIndex0]} ${yr}`,
+          shortLabel: MONTHS[mIndex0],
+          events: []
+        };
+        buckets.push(b);
+        bucketByKey[key] = b;
+      }
+
+      for (let i = 0; i < 12; i++) {
+        const b = buckets[i];
+        const yr = b.year;
+        const mNum = b.month;
+
+        const effTr = resolveBankDate(yr, mNum, transferDay, useBizDays);
+        const trBucketKey = `${effTr.year}-${pad2(effTr.month)}`;
+        if (bucketByKey[trBucketKey]) {
+          bucketByKey[trBucketKey].events.push({
+            year: effTr.year,
+            month: effTr.month,
+            day: effTr.day,
+            prio: 2,
+            amount: transfer,
+            type: "in",
+            name: "Dauerauftrag",
+            eff: effTr
+          });
+        }
+
+        state.fixed.forEach(item => {
+          const dueDays = getDueDaysInMonth(item, yr, mNum);
+          dueDays.forEach(d => {
+            const eff = resolveBankDate(yr, mNum, d, useBizDays);
+            const evBucketKey = `${eff.year}-${pad2(eff.month)}`;
+            if (bucketByKey[evBucketKey]) {
+              const occKey = makeOccKey(item.id, yr, mNum, d);
+              const status = getOccurrenceStatus(occKey, eff);
+              const a = Number(item.amount) || 0;
+              const effectiveOutflow = (status === "open") ? a : 0;
+              bucketByKey[evBucketKey].events.push({
+                year: eff.year,
+                month: eff.month,
+                day: eff.day,
+                prio: 1,
+                amount: -effectiveOutflow,
+                nominalAmount: a,
+                type: "out",
+                item,
+                occKey,
+                status,
+                name: item.name || "Posten",
+                isBig: Number(item.freq) < 12,
+                eff
+              });
+            }
+          });
+        });
+      }
+
+      let bal = startBal;
+      const rows = [];
+      let globalMinBal = Infinity;
+      let globalMinIdx = 0;
+      let globalMinDateLabel = "";
+      let globalMinBeforeTransfer = false;
+
+      buckets.forEach((b, i) => {
+        b.events.sort((a, c) => (a.day - c.day) || (a.prio - c.prio));
+
+        let monthIn = 0;
+        let monthExp = 0;
+        let monthMinBal = bal;
+        let monthMinDay = 1;
+        let monthMinBeforeTransfer = false;
+        let transferDone = false;
+        let transferDateInfo = null;
+        const outEvents = [];
+
+        b.events.forEach(ev => {
+          bal = r2(bal + ev.amount);
+          if (ev.type === "in") {
+            monthIn = r2(monthIn + ev.amount);
+            transferDone = true;
+            transferDateInfo = ev.eff;
+          } else {
+            monthExp = r2(monthExp + Math.abs(ev.amount));
+            outEvents.push(ev);
+          }
+
+          if (bal < monthMinBal) {
+            monthMinBal = bal;
+            monthMinDay = ev.day;
+            monthMinBeforeTransfer = !transferDone;
+          }
+        });
+
+        const minDateFull = fmtDateDE(b.year, b.month, monthMinDay);
+        const minDateShort = fmtShortDateDE(b.month, monthMinDay);
+
+        if (monthMinBal < globalMinBal) {
+          globalMinBal = monthMinBal;
+          globalMinIdx = i;
+          globalMinDateLabel = minDateFull;
+          globalMinBeforeTransfer = monthMinBeforeTransfer;
+        }
+
+        let inflowSubHtml = "";
+        if (transferDateInfo) {
+          const dStr = fmtShortDateDE(transferDateInfo.month, transferDateInfo.day);
+          if (transferDateInfo.shifted) {
+            const origStr = fmtShortDateDE(transferDateInfo.origMonth, transferDateInfo.origDay);
+            const tip = `Dauerauftrag verschoben vom ${origStr} (${transferDateInfo.reasons.join(", ")})`;
+            inflowSubHtml = `<span class="sub-date"><span class="shift-tag" title="${tip}">am ${dStr} ↻</span></span>`;
+          } else {
+            inflowSubHtml = `<span class="sub-date">am ${dStr}</span>`;
+          }
+        }
+
+        rows.push({
+          label: b.label,
+          shortLabel: b.shortLabel,
+          inflow: monthIn,
+          inflowSubHtml,
+          outflow: monthExp,
+          minInMonth: monthMinBal,
+          minDateShort,
+          minDateLabel: minDateFull,
+          minBeforeTransfer: monthMinBeforeTransfer,
+          balance: bal,
+          outEvents,
+          isGlobalLow: false
+        });
+      });
+
+      if (rows[globalMinIdx]) rows[globalMinIdx].isGlobalLow = true;
+
+      const currentBuffer = r2(Math.min(startBal, globalMinBal));
+      const boundAmount = r2(Math.max(0, startBal - currentBuffer));
+      const surplusOverReserve = r2(currentBuffer - targetReserve);
+
+      const bufferBox = document.getElementById("bufferBox");
+      const bufferHero = document.getElementById("bufferHero");
+      const bufferTitle = document.getElementById("bufferTitle");
+      const bufferDesc = document.getElementById("bufferDesc");
+      const bufFree = document.getElementById("bufFree");
+      const bufBound = document.getElementById("bufBound");
+      const bufLowDate = document.getElementById("bufLowDate");
+      const bufGrowth = document.getElementById("bufGrowth");
+      const bufSurplusText = document.getElementById("bufSurplusText");
+
+      bufBound.textContent = fmt(boundAmount);
+      bufLowDate.textContent = `Am ${globalMinDateLabel}${globalMinBeforeTransfer ? " (vor Einzahlung)" : ""}`;
+      bufGrowth.textContent = `${bufSign}${fmt(annualBuffer)}`;
+      bufGrowth.className = "buffer-stat-val " + (annualBuffer >= 0 ? "pos" : "neg");
+
+      if (currentBuffer >= 0) {
+        bufferBox.className = "buffer-box" + (surplusOverReserve < 0 ? " warn-box" : "");
+        bufferTitle.textContent = useBizDays
+          ? "Puffer auf dem Fixkosten-Unterkonto (Bankarbeitstage NRW)"
+          : "Puffer auf dem Fixkosten-Unterkonto (inkl. Frühmorgens-Schutz)";
+        bufferDesc.textContent = `Von deinen aktuell ${fmt(startBal)} sind ${fmt(boundAmount)} für noch offene Zahlungen gebunden – der Rest ist freier Puffer.`;
+        bufferHero.textContent = fmt(currentBuffer);
+        bufferHero.className = "buffer-hero pos";
+        bufFree.textContent = fmt(currentBuffer);
+        bufFree.className = "buffer-stat-val pos";
+
+        const bDenom = Math.max(startBal, 1);
+        const pBound = Math.min(100, Math.max(0, boundAmount / bDenom * 100));
+        const pBuf = Math.min(100 - pBound, Math.max(0, currentBuffer / bDenom * 100));
+        document.getElementById("bufferBar").innerHTML = `
+          <div class="bar-seg" style="width:${pBound}%; background:var(--accent)"></div>
+          <div class="bar-seg" style="width:${pBuf}%; background:var(--green)"></div>
+        `;
+        document.getElementById("bufferLegend").innerHTML = `
+          <span class="legend-item"><span class="dot" style="background:var(--accent)"></span>Gebunden (${fmt(boundAmount)})</span>
+          <span class="legend-item"><span class="dot" style="background:var(--green)"></span>Freier Puffer (${fmt(currentBuffer)})</span>
+        `;
+      } else {
+        const missing = Math.abs(currentBuffer);
+        bufferBox.className = "buffer-box err-box";
+        bufferTitle.textContent = "Achtung: Deckungslücke am Bankarbeitstag";
+        bufferDesc.textContent = `Am ${globalMinDateLabel}${globalMinBeforeTransfer ? " früh morgens (vor Geldeingang)" : ""} rutscht dein Konto auf ${fmt(globalMinBal)}. Du brauchst ${fmt(missing)} mehr Startbestand.`;
+        bufferHero.textContent = fmt(currentBuffer);
+        bufferHero.className = "buffer-hero neg";
+        bufFree.textContent = fmt(currentBuffer);
+        bufFree.className = "buffer-stat-val neg";
+
+        document.getElementById("bufferBar").innerHTML = `
+          <div class="bar-seg" style="width:100%; background:var(--red)"></div>
+        `;
+        document.getElementById("bufferLegend").innerHTML = `
+          <span class="legend-item"><span class="dot" style="background:var(--red)"></span>Fehlender Puffer: ${fmt(missing)}</span>
+        `;
+      }
+
+      if (targetReserve > 0) {
+        if (surplusOverReserve >= 0) {
+          bufSurplusText.className = "pos";
+          bufSurplusText.textContent = `Über Reserve hinaus frei (z. B. zum Sparen): ${fmt(surplusOverReserve)}`;
+        } else {
+          bufSurplusText.className = "warn";
+          bufSurplusText.textContent = `Bis zur Wunsch-Reserve fehlen: ${fmt(Math.abs(surplusOverReserve))}`;
+        }
+      } else {
+        bufSurplusText.className = currentBuffer >= 0 ? "pos" : "neg";
+        bufSurplusText.textContent = currentBuffer >= 0
+          ? `Maximal sicher entnehmbar: ${fmt(currentBuffer)}`
+          : `Fehlbetrag bis 0 €: ${fmt(Math.abs(currentBuffer))}`;
+      }
+
+      const tbody = document.getElementById("cashflowBody");
+      tbody.innerHTML = `
+        <tr style="background:var(--surface)">
+          <td><strong>Startbestand</strong></td>
+          <td class="num">–</td>
+          <td class="num">–</td>
+          <td class="num">–</td>
+          <td class="num"><strong>${fmt(startBal)}</strong></td>
+          <td class="items-tags">Aktueller Stand vor Startmonat</td>
+        </tr>
+      `;
+      rows.forEach(r => {
+        const tr = document.createElement("tr");
+        if (r.minInMonth < 0) tr.className = "neg-row";
+        else if (r.isGlobalLow) tr.className = "low-point";
+
+        let badge = "";
+        if (r.minInMonth < 0) badge = `<span class="badge badge-neg">Minus</span>`;
+        else if (r.isGlobalLow) badge = `<span class="badge badge-low">Tiefpunkt</span>`;
+
+        tr.innerHTML = `
+          <td>${r.label}${badge}</td>
+          <td class="num pos">+${fmt(r.inflow)}${r.inflowSubHtml}</td>
+          <td class="num">−${fmt(r.outflow)}</td>
+          <td class="num ${r.minInMonth < 0 ? "neg" : ""}">
+            <strong>${fmt(r.minInMonth)}</strong>
+            <span class="sub-date">am ${r.minDateShort}${r.minBeforeTransfer ? " (vor Einz.)" : ""}</span>
+          </td>
+          <td class="num ${r.balance < 0 ? "neg" : ""}">${fmt(r.balance)}</td>
+          <td></td>
+        `;
+
+        const dueCell = tr.lastElementChild;
+        if (r.outEvents.length === 0) {
+          dueCell.innerHTML = `<span class="items-tags">–</span>`;
+        } else {
+          const wrap = document.createElement("div");
+          wrap.className = "due-tag-list";
+          r.outEvents.forEach(ev => {
+            const tag = document.createElement("span");
+            const dStr = fmtShortDateDE(ev.eff.month, ev.eff.day);
+            let dateHtml = dStr;
+            if (ev.eff.shifted) {
+              const origStr = fmtShortDateDE(ev.eff.origMonth, ev.eff.origDay);
+              const tip = `Verschoben vom ${origStr} (${ev.eff.reasons.join(", ")})`;
+              dateHtml = `<span class="shift-tag" title="${tip}">${dStr} ↻</span>`;
+            }
+
+            if (ev.status === "manual") {
+              tag.className = "tbl-tag paid-manual";
+              tag.innerHTML = `✓ <span class="strike">${ev.name}</span> (${dateHtml} · bezahlt)`;
+              tag.title = `Vorab bezahlt (${fmt(ev.nominalAmount)})`;
+            } else if (ev.status === "auto") {
+              tag.className = "tbl-tag paid-auto";
+              tag.innerHTML = `✓ <span class="strike">${ev.name}</span> (${dateHtml} · bezahlt)`;
+              tag.title = `Fälligkeitsdatum erreicht – automatisch als bezahlt markiert (${fmt(ev.nominalAmount)})`;
+            } else {
+              tag.className = "tbl-tag";
+              const amtPart = ev.isBig ? ` · ${fmt(ev.nominalAmount)}` : "";
+              tag.innerHTML = ev.isBig
+                ? `<strong>${ev.name}</strong> (${dateHtml}${amtPart})`
+                : `${ev.name} (${dateHtml})`;
+              tag.title = `Offen (${fmt(ev.nominalAmount)})`;
+            }
+            wrap.appendChild(tag);
+          });
+          dueCell.appendChild(wrap);
+        }
+
+        tbody.appendChild(tr);
+      });
+
+      renderChart(rows);
+      renderHistory();
+    }
+
+    // Event Listeners
+    document.getElementById("income").addEventListener("input", (e) => {
+      state.income = parseFloat(e.target.value) || 0;
+      saveState(); recalculate();
+    });
+    document.getElementById("startBalance").addEventListener("input", (e) => {
+      state.startBalance = parseFloat(e.target.value) || 0;
+      saveState(); recalculate();
+    });
+    document.getElementById("transferDay").addEventListener("change", (e) => {
+      state.transferDay = Number(e.target.value) || 1;
+      saveState(true); recalculate();
+    });
+    document.getElementById("startMonth").addEventListener("change", (e) => {
+      state.startMonth = Number(e.target.value);
+      const p = prevMonthOf(state.startYear, state.startMonth);
+      state.lastProcessedYear = p.year;
+      state.lastProcessedMonth = p.month;
+      syncRecurringDatesToWindow(false);
+      saveState(true); syncTopInputs(); renderFixedList(); recalculate();
+    });
+    document.getElementById("startYear").addEventListener("input", (e) => {
+      state.startYear = Number(e.target.value) || 2027;
+      const p = prevMonthOf(state.startYear, state.startMonth);
+      state.lastProcessedYear = p.year;
+      state.lastProcessedMonth = p.month;
+      syncRecurringDatesToWindow(false);
+      saveState(); syncTopInputs(); renderFixedList(); recalculate();
+    });
+    document.getElementById("transferMode").addEventListener("change", (e) => {
+      state.transferMode = e.target.value;
+      syncTopInputs(); saveState(true); recalculate();
+    });
+    document.getElementById("customTransfer").addEventListener("input", (e) => {
+      state.customTransfer = parseFloat(e.target.value) || 0;
+      saveState(); recalculate();
+    });
+    document.getElementById("targetReserve").addEventListener("input", (e) => {
+      state.targetReserve = parseFloat(e.target.value) || 0;
+      saveState(); recalculate();
+    });
+    document.getElementById("businessDaysToggle").addEventListener("change", (e) => {
+      state.businessDaysOnly = e.target.checked;
+      saveState(true); syncTopInputs(); renderFixedList(); recalculate();
+    });
+    document.getElementById("deductOnCheckToggle").addEventListener("change", (e) => {
+      state.deductOnCheck = e.target.checked;
+      saveState(true); syncTopInputs();
+    });
+    document.getElementById("autoUpdateToggle").addEventListener("change", (e) => {
+      state.autoUpdate = e.target.checked;
+      saveState(true);
+      if (state.autoUpdate) {
+        runAutoMonthlyRollover();
+        syncRecurringDatesToWindow(false);
+        syncTopInputs();
+        renderFixedList();
+        renderSavingsList();
+        recalculate();
+      }
+    });
+
+    document.getElementById("bookNextBtn").addEventListener("click", () => {
+      pushUndoSnapshot();
+      const nxt = nextMonthOf(state.lastProcessedYear || 2026, state.lastProcessedMonth || 12);
+      const e = applySingleMonth(nxt.year, nxt.month, false);
+      saveState(true);
+      syncTopInputs();
+      renderFixedList();
+      renderSavingsList();
+      recalculate();
+
+      const notice = document.getElementById("updateNotice");
+      document.getElementById("updateNoticeText").innerHTML = `<strong>Manuell gebucht (${e.label}):</strong> +${fmt(e.inflow)} Einzahlung, −${fmt(e.outflow)} Fixkosten → neuer Stand: <strong>${fmt(e.newBalance)}</strong>.`;
+      notice.classList.add("show");
+    });
+
+    document.getElementById("undoBookBtn").addEventListener("click", undoLastBooking);
+    document.getElementById("noticeUndoBtn").addEventListener("click", undoLastBooking);
+    document.getElementById("noticeCloseBtn").addEventListener("click", () => {
+      document.getElementById("updateNotice").classList.remove("show");
+    });
+
+    document.getElementById("addFixedBtn").addEventListener("click", () => {
+      state.fixed.push({ id: genId(), name: "Neue Ausgabe", amount: 0, freq: 12, dates: [], dayOfMonth: 1 });
+      saveState(true); renderFixedList(); recalculate();
+    });
+
+    document.getElementById("addSavingBtn").addEventListener("click", () => {
+      state.savings.push({ name: "Neues Sparziel", monthly: 10, current: 0 });
+      saveState(true); renderSavingsList(); recalculate();
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (confirm("Alle Werte auf deine ursprünglichen Standarddaten zurücksetzen?")) {
+        state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+        document.getElementById("updateNotice").classList.remove("show");
+        saveState(true); syncTopInputs(); renderFixedList(); renderSavingsList(); recalculate();
+      }
+    });
+
+    // JSON Backup Export / Import
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "mein_kostenplaner_backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importBtn").addEventListener("click", () => {
+      document.getElementById("importFile").click();
+    });
+    document.getElementById("importFile").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && Array.isArray(parsed.fixed)) {
+            state = normalizeState(parsed);
+            syncRecurringDatesToWindow(false);
+            saveState(true); syncTopInputs(); renderFixedList(); renderSavingsList(); recalculate();
+          } else {
+            alert("Ungültige Backup-Datei.");
+          }
+        } catch (err) {
+          alert("Datei konnte nicht gelesen werden.");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    // Boot & Cloud-Sync Lifecycle
+    (async function boot() {
+      initStaticControls();
+      syncTopInputs();
+      renderFixedList();
+      renderSavingsList();
+      recalculate();
+
+      if (isCloudConfigured()) {
+        await fetchFromCloud(false);
+        runAutoMonthlyRollover();
+        syncRecurringDatesToWindow();
+        syncTopInputs();
+        renderFixedList();
+        renderSavingsList();
+        recalculate();
+      } else {
+        if (hasValidDbUrl() && !SYNC_KEY) {
+          setSyncStatus("", "Kein Schlüssel (?key=...) in der URL – lokaler Modus");
+        } else {
+          setSyncStatus("", "Lokal – trage deine Firebase-URL für Sync ein");
+        }
+        runAutoMonthlyRollover();
+        syncRecurringDatesToWindow();
+        syncTopInputs();
+        renderFixedList();
+        renderSavingsList();
+        recalculate();
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          fetchFromCloud(true);
+        }
+      });
+
+      setInterval(() => {
+        fetchFromCloud(true);
+      }, 30 * 1000);
+    })();
+  </script>
+</body>
+</html>
